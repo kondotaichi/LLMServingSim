@@ -1,0 +1,2526 @@
+diff --git a/.DS_Store b/.DS_Store
+index 641aba0..0d80baf 100644
+Binary files a/.DS_Store and b/.DS_Store differ
+diff --git a/AGENTS.md b/AGENTS.md
+index 5156ff9..92b0194 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -551,7 +551,9 @@ No dedicated unit-test suite. Validate by:
+ 
+ Use a consistent publication-style tone for experiment figures, especially TTFT breakdowns
+ and CDFs. The canonical visual reference is
+-`experiments/2026-07-14_prompt6000_90s_three_policy_良結果/figures/three_policy_handoff_only_ttft_breakdown.png`.
++`experiments/2026-08-25-storyline/04_proposed_method/figures/`. Match its visibly large
++typography relative to the output canvas; figures must remain readable when placed in slides
++or papers without relying on zoom.
+ 
+ ### Shared styling
+ 
+@@ -573,8 +575,15 @@ and CDFs. The canonical visual reference is
+ - Use frameless legends. Prefer a single horizontal legend near the lower-right or below the
+   axes when it does not obscure data.
+ - Save PNG figures at 180 dpi with `bbox_inches="tight"` and an explicit white facecolor.
+-- Use titles around 16--17 pt, axis labels around 12 pt, tick labels around 11 pt, and legend
+-  text around 9--10 pt. Keep the same hierarchy across related figures.
++- Size presentation figures and their text at approximately the same ratio as the canonical
++  reference. For a single-panel CDF, use about `figsize=(22, 13)` with 36 pt axis labels,
++  33 pt ticks, and 28--29 pt legend and annotation text. For a breakdown, use about 26 inches
++  wide and 11--15 inches high with 30--36 pt labels and 27--28 pt legend text. A convenient
++  implementation is to define `font_scale = 3.0` and multiply the conventional 9--12 pt
++  Matplotlib sizes by it.
++- As a canvas-independent check, primary text should generally occupy roughly 3--4% of the
++  figure height. If the canvas size changes, scale all font sizes with it instead of retaining
++  the same point sizes. Keep the same typography hierarchy across related figures.
+ - Keep titles descriptive but compact. Use a second title line only for the population or
+   comparison scope.
+ 
+diff --git a/Diary/.DS_Store b/Diary/.DS_Store
+index b498f04..e566a29 100644
+Binary files a/Diary/.DS_Store and b/Diary/.DS_Store differ
+diff --git a/astra-sim b/astra-sim
+--- a/astra-sim
++++ b/astra-sim
+@@ -1 +1 @@
+-Subproject commit f82fb3d861614a2a61febfaf87a1360db05efd81
++Subproject commit f82fb3d861614a2a61febfaf87a1360db05efd81-dirty
+diff --git a/bench/.DS_Store b/bench/.DS_Store
+index f71a61a..d158b80 100644
+Binary files a/bench/.DS_Store and b/bench/.DS_Store differ
+diff --git a/configs/.DS_Store b/configs/.DS_Store
+index d601e2c..bcf5a36 100644
+Binary files a/configs/.DS_Store and b/configs/.DS_Store differ
+diff --git a/docs/docs/examples/cluster-config-explained.mdx b/docs/docs/examples/cluster-config-explained.mdx
+index 63cdd73..9367fea 100644
+--- a/docs/docs/examples/cluster-config-explained.mdx
++++ b/docs/docs/examples/cluster-config-explained.mdx
+@@ -89,6 +89,7 @@ and add a second node entry. `link_bw` / `link_latency` can be either:
+ 
+ ```json
+ {
++  "site": "tokyo",
+   "num_instances": 1,
+   "cpu_mem": {
+     "mem_size": 512,
+@@ -101,6 +102,7 @@ and add a second node entry. `link_bw` / `link_latency` can be either:
+ 
+ | Field | Type | Meaning |
+ | --- | --- | --- |
++| `site` | string | Optional geographic site inherited by this node's instances |
+ | `num_instances` | int | How many serving instances live on this node |
+ | `cpu_mem.mem_size` | float | Host CPU memory capacity (**GB**) |
+ | `cpu_mem.mem_bw` | float | CPU memory bandwidth (**GB/s**) |
+@@ -168,6 +170,7 @@ gets inferred. So:
+ 
+ | Field | Used for |
+ | --- | --- |
++| `site` | Instance-level geographic site; overrides the node-level value for site-aware KV migration |
+ | `placement` | Per-layer / per-block weight + KV-cache placement (see [CXL memory](./memory-tiers/cxl-memory)) |
+ 
+ ## DP+EP, the topology that needs more explanation
+diff --git a/docs/docs/reference/cli-flags.md b/docs/docs/reference/cli-flags.md
+index 0e99e2c..e6e6307 100644
+--- a/docs/docs/reference/cli-flags.md
++++ b/docs/docs/reference/cli-flags.md
+@@ -37,6 +37,8 @@ matching runtime knobs per `instances[i]`; see
+ | Flag | Choices | Default | Description |
+ | --- | --- | --- | --- |
+ | `--request-routing-policy` | `LOAD` / `RR` / `RAND` / `PROMPT` / `QUEUE` / `HYBRID` / `CUSTOM` / `NEAREST` / `NEAREST_KV` / `NEAREST_REJECT` / `NEAREST_MIGRATE` / `NEAREST_MIGRATE_KV` / `NEAREST_SECOND_TTFT_RESERVE` / `NEAREST_CAPACITY_ONESHOT_KV_RESERVE` / `NEAREST_CAPACITY_ONESHOT_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_DYNAMIC_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_MULTI_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_MULTI_WAITING_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_MULTI_PRESSURE_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_MULTI_RANDOM_FORMULA_KV_RESERVE` / `NEAREST_CAPACITY_MULTI_PRESSURE_KV_RESERVE` | `LOAD` | Cross-instance request routing |
++| `--intra-site-kv-propagation-ns` | float | unset | KV-cache migration propagation delay when source and target have the same cluster `site`; must be set with the inter-site flag |
++| `--inter-site-kv-propagation-ns` | float | unset | KV-cache migration propagation delay when source and target have different cluster `site`; overrides the KV portion of the legacy fixed APN delay |
+ | `--second-ttft-reserve-token-time-ns` | float | `100000` | Estimated time per queued or prefill token for `NEAREST_SECOND_TTFT_RESERVE` |
+ | `--second-ttft-reserve-iteration-time-ns` | float | `1000000` | Estimated fixed cost per token-budget iteration for `NEAREST_SECOND_TTFT_RESERVE` |
+ | `--oneshot-redirect-margin-ns` | float | `200000000` | Required predicted redirect advantage for one-shot policies |
+diff --git a/docs/docs/reference/cluster-config.md b/docs/docs/reference/cluster-config.md
+index 6f5d5d7..586214a 100644
+--- a/docs/docs/reference/cluster-config.md
++++ b/docs/docs/reference/cluster-config.md
+@@ -67,6 +67,7 @@ field.
+ 
+ ```json
+ {
++  "site": "tokyo",
+   "num_instances": 2,
+   "cpu_mem": {"mem_size": 512, "mem_bw": 256, "mem_latency": 0},
+   "instances": [...],
+@@ -77,6 +78,7 @@ field.
+ 
+ | Field | Type | Required | Description |
+ | --- | --- | --- | --- |
++| `site` | string | optional | Geographic site inherited by instances that do not set their own `site`; used by site-aware KV migration delays |
+ | `num_instances` | int | ✓ | Number of serving instances on this node |
+ | `cpu_mem` | object | ✓ | Host CPU memory config (see below) |
+ | `instances` | array | ✓ | Length must equal `num_instances` |
+@@ -128,6 +130,7 @@ schema. Top-level structure:
+ {
+   "model_name": "Qwen/Qwen3-32B",
+   "hardware": "RTXPRO6000",
++  "site": "tokyo",
+   "npu_mem": {"mem_size": 96, "mem_bw": 1597, "mem_latency": 0},
+   "num_npus": 2,
+   "tp_size": 2,
+@@ -152,6 +155,15 @@ schema. Top-level structure:
+ | `npu_mem.mem_latency` | float | Per-GPU NPU memory latency in **ns** |
+ | `pd_type` | string \| null | `"prefill"`, `"decode"`, or `null` (combined) |
+ 
++### Geographic site (optional)
++
++`site` is an arbitrary non-empty label such as `"tokyo"` or
++`"kagoshima"`. It can be set on a node, where all child instances inherit it,
++or directly on an instance, which takes precedence. When
++`--intra-site-kv-propagation-ns` and `--inter-site-kv-propagation-ns` are set,
++the router compares these labels for every cross-instance KV-cache migration.
++All instances must then have a site label.
++
+ ### Parallelism (at least one of `num_npus` / `tp_size`)
+ 
+ | Field | Type | Default | Description |
+diff --git a/experiments/.DS_Store b/experiments/.DS_Store
+index c2442bc..bb00edc 100644
+Binary files a/experiments/.DS_Store and b/experiments/.DS_Store differ
+diff --git a/experiments/2026-08-25-storyline/03_geographical_offload_merit/configs/airan_hongo_imbalanced_active20_pp1.json b/experiments/2026-08-25-storyline/03_geographical_offload_merit/configs/airan_hongo_imbalanced_active20_pp1.json
+index 5ab3f00..902300e 100644
+--- a/experiments/2026-08-25-storyline/03_geographical_offload_merit/configs/airan_hongo_imbalanced_active20_pp1.json
++++ b/experiments/2026-08-25-storyline/03_geographical_offload_merit/configs/airan_hongo_imbalanced_active20_pp1.json
+@@ -14,6 +14,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+@@ -37,6 +38,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 23.703096,
+             "mem_bw": 3850,
+@@ -60,6 +62,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 23.703096,
+             "mem_bw": 3850,
+@@ -83,6 +86,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 20.644632,
+             "mem_bw": 3850,
+@@ -106,6 +110,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+@@ -129,6 +134,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 20.644632,
+             "mem_bw": 3850,
+@@ -152,6 +158,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+@@ -175,6 +182,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+diff --git a/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/prepare_experiment.py b/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/prepare_experiment.py
+index 3723c6e..bd66e95 100755
+--- a/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/prepare_experiment.py
++++ b/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/prepare_experiment.py
+@@ -32,6 +32,9 @@ def main():
+     config = json.loads(BASE_CONFIG.read_text())
+     rows = []
+     for gpu_id, user_count in counts.items():
++        config["nodes"][int(gpu_id)]["site"] = (
++            "tokyo" if int(gpu_id) < 4 else "kagoshima"
++        )
+         rrc_connected = RRC_PEAK * int(user_count) / int(counts.sum())
+         active_ue = math.ceil(rrc_connected * ACTIVE_TCP_RATIO)
+         ran_vram_fraction = 0.40 + 0.016 * active_ue
+diff --git a/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/run_worker.sh b/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/run_worker.sh
+index b375b2d..b7cbe92 100755
+--- a/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/run_worker.sh
++++ b/experiments/2026-08-25-storyline/03_geographical_offload_merit/scripts/run_worker.sh
+@@ -24,13 +24,17 @@ else
+ fi
+ 
+ RUN_NAME="peak_${PEAK}x_${METHOD}_ai70_30"
+-OUTPUT="$EXP_ROOT/results/$RUN_NAME"
+-LOG="$EXP_ROOT/logs/$RUN_NAME.log"
+-mkdir -p "$OUTPUT" "$EXP_ROOT/logs"
++RESULTS_SUBDIR="${RESULTS_SUBDIR:-results}"
++LOGS_SUBDIR="${LOGS_SUBDIR:-logs}"
++RUN_VARIANT="${RUN_VARIANT:-default}"
++OUTPUT="$EXP_ROOT/$RESULTS_SUBDIR/$RUN_NAME"
++LOG="$EXP_ROOT/$LOGS_SUBDIR/$RUN_NAME.log"
++mkdir -p "$OUTPUT" "$EXP_ROOT/$LOGS_SUBDIR"
+ 
+ if [ -f "$OUTPUT/requests.csv" ]; then
+   ROWS="$(awk 'END {print NR - 1}' "$OUTPUT/requests.csv")"
+-  if [ "$ROWS" -eq 600 ]; then
++  HEADER="$(head -n 1 "$OUTPUT/requests.csv")"
++  if [ "$ROWS" -eq 600 ] && [[ "$HEADER" == *gpu_inference_ns* ]] && [[ "$HEADER" == *pp_transfer_ns* ]]; then
+     echo "[$RUN_NAME skip complete]"
+     exit 0
+   fi
+@@ -53,9 +57,11 @@ python3 -m serving \
+   --enable-prefix-caching \
+   --gpu-backbone-bandwidth-gbps 10.7 \
+   --apn-fixed-propagation-ns 300500 \
++  --intra-site-kv-propagation-ns 50000 \
++  --inter-site-kv-propagation-ns 5000000 \
+   --kv-staging-bandwidth-gbytes-per-s 297.8 \
+   --kv-staging-latency-ns 2650 \
+-  --inputs-root "/tmp/astra_runs/storyline_03_${RUN_NAME}" \
++  --inputs-root "/tmp/astra_runs/storyline_03_${RUN_VARIANT}_${RUN_NAME}" \
+   --output "$OUTPUT/requests.csv" \
+   --geographic-user-output "$OUTPUT/users.csv" \
+   --geographic-gpu-output "$OUTPUT/gpus.csv" \
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/analysis/peak_5x_summary.csv b/experiments/2026-08-25-storyline/04_proposed_method/analysis/peak_5x_summary.csv
+index 1cc1f7e..c91269b 100644
+--- a/experiments/2026-08-25-storyline/04_proposed_method/analysis/peak_5x_summary.csv
++++ b/experiments/2026-08-25-storyline/04_proposed_method/analysis/peak_5x_summary.csv
+@@ -4,3 +4,4 @@ redirect_cold,Naive cold redirect,600,985.3224602816667,730.7635204999999,2730.8
+ kv_redirect,KV redirect,600,649.2116283716667,550.7415954999999,1913.4526797999986,2689.78082439,95.33333333333334,355,59.166666666666664,66.92225984038058,501.47536264999957,49.79750284833334,190.10704451766665,112.4800013396194,1.6465818116666668
+ pp2,PP=2,600,976.6447819950001,82.92557450000001,3470.422106599998,4814.329612369999,78.5,0,0.0,924.1870139583334,3413.0544426999995,51.17362132,0.0,0.0,1.2842559333333334
+ proposed,KV redirect + PP=2,600,117.06701392333333,60.763179,384.53837684999957,514.4429171599999,100.0,126,21.0,11.04400726583838,27.900391990328583,53.63298599,193.51660111505538,40.63848623416163,1.412898215
++redirect_cold_pp,Cold redirect + PP=2,600,273.85116614,83.006295,1362.3409550499998,1553.9253393499998,100.0,193,32.166666666666664,60.874755265,395.89602704999965,67.14444101166667,0.0,0.0,1.4812163983333335
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/configs/airan_hongo_imbalanced_active20_pp2.json b/experiments/2026-08-25-storyline/04_proposed_method/configs/airan_hongo_imbalanced_active20_pp2.json
+index e34a9f0..2b23b71 100644
+--- a/experiments/2026-08-25-storyline/04_proposed_method/configs/airan_hongo_imbalanced_active20_pp2.json
++++ b/experiments/2026-08-25-storyline/04_proposed_method/configs/airan_hongo_imbalanced_active20_pp2.json
+@@ -14,6 +14,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+@@ -37,6 +38,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "tokyo",
+           "npu_mem": {
+             "mem_size": 20.644632,
+             "mem_bw": 3850,
+@@ -60,6 +62,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 20.644632,
+             "mem_bw": 3850,
+@@ -83,6 +86,7 @@
+         {
+           "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+           "hardware": "GH200",
++          "site": "kagoshima",
+           "npu_mem": {
+             "mem_size": 22.173864,
+             "mem_bw": 3850,
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_breakdown.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_breakdown.png
+deleted file mode 100644
+index 2fde36f..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_breakdown.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_cdf.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_cdf.png
+deleted file mode 100644
+index d37aefa..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_01_redirect_necessity_ttft_cdf.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_breakdown.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_breakdown.png
+deleted file mode 100644
+index 1e84651..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_breakdown.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_cdf.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_cdf.png
+deleted file mode 100644
+index d6db05f..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_02_kv_migration_necessity_ttft_cdf.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_breakdown.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_breakdown.png
+deleted file mode 100644
+index d2bb40a..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_breakdown.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_cdf.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_cdf.png
+deleted file mode 100644
+index efba88f..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_03_pp2_capacity_effect_ttft_cdf.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_breakdown.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_breakdown.png
+deleted file mode 100644
+index 1123471..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_breakdown.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_cdf.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_cdf.png
+deleted file mode 100644
+index 04b0dbb..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_04_proposed_ablation_ttft_cdf.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_breakdown.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_breakdown.png
+deleted file mode 100644
+index ccf446f..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_breakdown.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_cdf.png b/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_cdf.png
+deleted file mode 100644
+index bdb8f18..0000000
+Binary files a/experiments/2026-08-25-storyline/04_proposed_method/figures/peak_5x_proposed_ttft_cdf.png and /dev/null differ
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/scripts/analyze_peak5.py b/experiments/2026-08-25-storyline/04_proposed_method/scripts/analyze_peak5.py
+index a148811..bcae242 100644
+--- a/experiments/2026-08-25-storyline/04_proposed_method/scripts/analyze_peak5.py
++++ b/experiments/2026-08-25-storyline/04_proposed_method/scripts/analyze_peak5.py
+@@ -1,51 +1,139 @@
+ #!/usr/bin/env python3
++import argparse
++import os
+ from pathlib import Path
+ 
+ import matplotlib
+ matplotlib.use("Agg")
+ import matplotlib.pyplot as plt
++from matplotlib import font_manager
++from matplotlib.lines import Line2D
+ import numpy as np
+ import pandas as pd
+ 
+ 
++def select_japanese_font():
++    candidates = (
++        "Hiragino Sans",
++        "Noto Sans CJK JP",
++        "IPAexGothic",
++        "IPAGothic",
++        "Yu Gothic",
++    )
++    for family in candidates:
++        try:
++            font_manager.findfont(family, fallback_to_default=False)
++        except ValueError:
++            continue
++        return family
++    raise RuntimeError(
++        "No Japanese font is available. Install Noto Sans CJK JP or run "
++        "this plotting script on macOS with Hiragino Sans installed."
++    )
++
++
++plt.rcParams["font.family"] = select_japanese_font()
++plt.rcParams["pdf.fonttype"] = 42
++
++
+ SCRIPT_DIR = Path(__file__).resolve().parent
+ EXP_ROOT = SCRIPT_DIR.parent
+ STORYLINE_ROOT = EXP_ROOT.parent
+-ANALYSIS_ROOT = EXP_ROOT / "analysis"
+-FIGURE_ROOT = EXP_ROOT / "figures"
++RESULTS_SUBDIR = os.environ.get("RESULTS_SUBDIR", "results")
++ANALYSIS_ROOT = EXP_ROOT / os.environ.get("ANALYSIS_SUBDIR", "analysis")
++FIGURE_ROOT = EXP_ROOT / os.environ.get("FIGURES_SUBDIR", "figures")
++RUN_TAG = os.environ.get("RUN_TAG", "ai70_30")
++FIGURE_PREFIX = os.environ.get("FIGURE_PREFIX", "")
+ 
+ RUNS = (
+-    ("local_only", "Local only", STORYLINE_ROOT / "03_geographical_offload_merit/results/peak_5x_local_only_ai70_30/requests.csv"),
+-    ("redirect_cold", "Naive cold redirect", STORYLINE_ROOT / "03_geographical_offload_merit/results/peak_5x_redirect_cold_ai70_30/requests.csv"),
+-    ("kv_redirect", "KV redirect", EXP_ROOT / "results/peak_5x_kv_redirect_only_ai70_30/requests.csv"),
+-    ("pp2", "PP=2", EXP_ROOT / "results/peak_5x_pp_only_ai70_30/requests.csv"),
+-    ("proposed", "KV redirect + PP=2", EXP_ROOT / "results/peak_5x_kv_redirect_pp_ai70_30/requests.csv"),
++    ("local_only", "Local only", STORYLINE_ROOT / "03_geographical_offload_merit" / RESULTS_SUBDIR / "peak_5x_local_only_ai70_30/requests.csv"),
++    ("redirect_cold", "Naive cold redirect", STORYLINE_ROOT / "03_geographical_offload_merit" / RESULTS_SUBDIR / "peak_5x_redirect_cold_ai70_30/requests.csv"),
++    ("kv_redirect", "KV redirect", EXP_ROOT / RESULTS_SUBDIR / "peak_5x_kv_redirect_only_ai70_30/requests.csv"),
++    ("pp2", "PP=2", EXP_ROOT / RESULTS_SUBDIR / "peak_5x_pp_only_ai70_30/requests.csv"),
++    ("redirect_cold_pp", "Cold redirect + PP=2", EXP_ROOT / RESULTS_SUBDIR / "peak_5x_redirect_cold_pp_ai70_30/requests.csv"),
++    ("proposed", "KV redirect + PP=2", EXP_ROOT / RESULTS_SUBDIR / "peak_5x_kv_redirect_pp_ai70_30/requests.csv"),
+ )
+ GROUPS = (
+     (
+-        "01_redirect_necessity",
++        "01_geographical_redirect_effect",
+         "Why geographical redirect is needed",
+         ("local_only", "redirect_cold"),
+     ),
+     (
+-        "02_kv_migration_necessity",
++        "02_kv_cache_migration_effect",
+         "Why redirect should include KV cache migration",
+-        ("local_only", "redirect_cold", "kv_redirect"),
++        ("redirect_cold", "kv_redirect"),
+     ),
+     (
+-        "03_pp2_capacity_effect",
++        "03_intra_site_pp_effect",
+         "Effect of PP=2 on KV cache capacity",
+         ("local_only", "pp2"),
+     ),
+     (
+-        "04_proposed_ablation",
++        "04_kv_migration_pp_ablation",
++        "Proposed-method ablation",
++        (
++            "local_only", "redirect_cold", "kv_redirect",
++            "pp2", "redirect_cold_pp", "proposed",
++        ),
++    ),
++)
++ADDITIONAL_GROUPS = (
++    (
++        "05_core_method_ablation",
+         "Proposed-method ablation",
+         ("local_only", "redirect_cold", "kv_redirect", "proposed"),
+     ),
++    (
++        "06_pp_effect_with_kv_recomputation",
++        "Effect of PP=2 with cold redirect",
++        ("local_only", "pp2", "redirect_cold", "redirect_cold_pp"),
++    ),
++)
++OVERVIEW_GROUP = (
++    "07_overall_comparison",
++    (
++        "local_only", "redirect_cold", "kv_redirect", "pp2", "proposed",
++    ),
+ )
++PLOT_LABEL_OVERRIDES = {
++    "06_pp_effect_with_kv_recomputation": {
++        "redirect_cold": "KV再計算リダイレクト",
++        "pp2": "ローカル処理のみ＋2段PP",
++        "redirect_cold_pp": "KV再計算リダイレクト\n＋2段PP",
++    },
++}
++METHOD_LABELS_JA = {
++    "local_only": "ローカル処理のみ",
++    "redirect_cold": "KV再計算リダイレクト",
++    "kv_redirect": "KV Cache移送リダイレクト",
++    "pp2": "ローカル処理＋2段PP",
++    "redirect_cold_pp": "KV再計算リダイレクト\n＋2段PP",
++    "proposed": "KV Cache移送リダイレクト\n＋2段PP（提案手法）",
++}
++COMPONENT_LABELS_JA = {
++    "Router capacity wait": "VRAM空き待ち",
++    "Scheduler queue": "バッチ処理待ち",
++    "GPU inference": "GPU計算",
++    "PP transfer": "PP層間転送",
++    "KV cache migration": "KVキャッシュ移送",
++    "RTT / other comm": "RTT",
++}
++
++
++def save_figure(fig, filename_stem, tight=True):
++    common = {
++        "facecolor": BACKGROUND,
++    }
++    if tight:
++        common["bbox_inches"] = "tight"
++    filename_stem = f"{FIGURE_PREFIX}{filename_stem}"
++    fig.savefig(FIGURE_ROOT / f"{filename_stem}.png", dpi=180, **common)
++    fig.savefig(FIGURE_ROOT / f"{filename_stem}.pdf", **common)
+ METHOD_COLORS = {
+     "local_only": "#2f5f9f",
+     "redirect_cold": "#8a8178",
++    "redirect_cold_pp": "#ad5a87",
+     "kv_redirect": "#e79b37",
+     "pp2": "#8a5ca8",
+     "proposed": "#31866f",
+@@ -53,6 +141,7 @@ METHOD_COLORS = {
+ LINE_STYLES = {
+     "local_only": "--",
+     "redirect_cold": ":",
++    "redirect_cold_pp": (0, (7, 2, 1.5, 2)),
+     "kv_redirect": "-.",
+     "pp2": (0, (5, 2)),
+     "proposed": "-",
+@@ -60,24 +149,79 @@ LINE_STYLES = {
+ COMPONENTS = (
+     ("Router capacity wait", "router_capacity_wait_ns", "#c74b3a"),
+     ("Scheduler queue", "scheduler_queue_exclusive_ns", "#e79b37"),
+-    ("Compute / prefill", "prefill_service_ns", "#31866f"),
++    ("GPU inference", "gpu_inference_ns", "#31866f"),
++    ("PP transfer", "pp_transfer_ns", "#8a5ca8"),
+     ("KV cache migration", "kv_migration_latency_ns", "#4f83c2"),
+     ("RTT / other comm", "communication_excluding_kv_ns", "#75a8d7"),
+     ("Residual", "residual_ttft_ns", "#8a8178"),
+ )
++COMPONENT_EXCLUSIONS = {
++    "01_geographical_redirect_effect": {
++        "PP transfer",
++        "KV cache migration",
++    },
++}
+ BACKGROUND = "#ffffff"
+ GRID = "#d9d2c8"
+ TEXT = "#262421"
+-CONDITION_LABEL = "APN, Active TCP 20%, Tokyo/Kagoshima AI demand 70/30"
++SCHEDULER_EDGE = "#8a5a08"
++
++
++def runs_for_peak(peak):
++    run_specs = (
++        (
++            "local_only", "Local only",
++            STORYLINE_ROOT / "03_geographical_offload_merit" / RESULTS_SUBDIR
++            / f"peak_{peak}x_local_only_{RUN_TAG}/requests.csv",
++        ),
++        (
++            "redirect_cold", "Naive cold redirect",
++            STORYLINE_ROOT / "03_geographical_offload_merit" / RESULTS_SUBDIR
++            / f"peak_{peak}x_redirect_cold_{RUN_TAG}/requests.csv",
++        ),
++        (
++            "kv_redirect", "KV redirect",
++            EXP_ROOT / RESULTS_SUBDIR / f"peak_{peak}x_kv_redirect_only_{RUN_TAG}/requests.csv",
++        ),
++        (
++            "pp2", "PP=2",
++            EXP_ROOT / RESULTS_SUBDIR / f"peak_{peak}x_pp_only_{RUN_TAG}/requests.csv",
++        ),
++        (
++            "proposed", "KV redirect + PP=2",
++            EXP_ROOT / RESULTS_SUBDIR / f"peak_{peak}x_kv_redirect_pp_{RUN_TAG}/requests.csv",
++        ),
++    )
++    cold_pp_path = (
++        EXP_ROOT / RESULTS_SUBDIR / f"peak_{peak}x_redirect_cold_pp_{RUN_TAG}/requests.csv"
++    )
++    if cold_pp_path.exists():
++        run_specs += ((
++            "redirect_cold_pp", "Cold redirect + PP=2", cold_pp_path,
++        ),)
++    return run_specs
+ 
+ 
+-def load_runs():
++def load_runs(run_specs=None):
+     runs = {}
+-    for method, label, path in RUNS:
++    for method, label, path in RUNS if run_specs is None else run_specs:
+         requests = pd.read_csv(path)
++        required_columns = ("gpu_inference_ns", "pp_transfer_ns")
++        missing_columns = [
++            column for column in required_columns
++            if column not in requests.columns
++        ]
++        if missing_columns:
++            missing = ", ".join(missing_columns)
++            raise ValueError(
++                f"{path} is missing {missing}. Re-run the simulation with "
++                "separate GPU-compute and PP-transfer instrumentation before "
++                "regenerating the TTFT breakdown figures."
++            )
+         numeric = [
+             "router_capacity_wait_ns", "queueing_before_ttft_ns",
+             "prefill_service_ns", "communication_latency_ns", "e2e_ttft_ns",
++            "gpu_inference_ns", "pp_transfer_ns",
+             "rerouted", "kv_migration_latency_ns",
+         ]
+         for column in numeric:
+@@ -100,7 +244,7 @@ def load_runs():
+     return runs
+ 
+ 
+-def write_summary(runs):
++def write_summary(runs, peak=5):
+     rows = []
+     for method, (label, requests) in runs.items():
+         ttft = requests["e2e_ttft_ns"] / 1e6
+@@ -119,6 +263,8 @@ def write_summary(runs):
+             "mean_queueing_ms": requests["queueing_before_ttft_ns"].mean() / 1e6,
+             "p95_queueing_ms": requests["queueing_before_ttft_ns"].quantile(0.95) / 1e6,
+             "mean_prefill_ms": requests["prefill_service_ns"].mean() / 1e6,
++            "mean_gpu_inference_ms": requests["gpu_inference_ns"].mean() / 1e6,
++            "mean_pp_transfer_ms": requests["pp_transfer_ns"].mean() / 1e6,
+             "mean_kv_migration_ms_redirected": (
+                 requests.loc[rerouted, "kv_migration_latency_ns"].mean() / 1e6
+                 if rerouted.any() else 0.0
+@@ -131,101 +277,311 @@ def write_summary(runs):
+             ),
+         })
+     summary = pd.DataFrame(rows)
+-    summary.to_csv(ANALYSIS_ROOT / "peak_5x_summary.csv", index=False)
++    summary.to_csv(ANALYSIS_ROOT / f"peak_{peak}x_summary.csv", index=False)
+ 
+ 
+-def plot_breakdown(runs, methods, output_stem, subtitle):
++def plot_breakdown(runs, methods, output_stem, subtitle, peak=5,
++                   ttft_seed_ranges=None):
++    font_size = 40
++    show_iqr = (
++        ttft_seed_ranges is None
++        and FIGURE_ROOT.name == "figures_ran75_fixed_timing_split"
++        and output_stem not in {
++            "02_kv_cache_migration_effect",
++            "05_core_method_ablation",
++            "06_pp_effect_with_kv_recomputation",
++        }
++    )
++    matched_canvas = output_stem in {
++        "02_kv_cache_migration_effect",
++        "06_pp_effect_with_kv_recomputation",
++    }
++    excluded_components = COMPONENT_EXCLUSIONS.get(output_stem, set())
++    plotted_components = tuple(
++        component for component in COMPONENTS[:-1]
++        if component[0] not in excluded_components
++    )
+     values = [
+-        [runs[method][1][column].mean() / 1e6 for _, column, _ in COMPONENTS]
++        [
++            runs[method][1][column].mean() / 1e6
++            for _, column, _ in plotted_components
++        ]
+         for method in methods
+     ]
+-    totals = np.sum(values, axis=1)
+-    maximum = float(np.max(totals))
+-    positions = np.arange(len(methods))
++    totals = np.array([
++        runs[method][1]["e2e_ttft_ns"].mean() / 1e6
++        for method in methods
++    ])
++    if ttft_seed_ranges is not None:
++        gpu_index = next(
++            index for index, (label, _, _) in enumerate(plotted_components)
++            if label == "GPU inference"
++        )
++        for method, row, total in zip(methods, values, totals):
++            low, high = ttft_seed_ranges[method]
++            if not low - 1e-6 <= total <= high + 1e-6:
++                raise ValueError(f"Seed TTFT range does not contain {method} breakdown")
++            row[gpu_index] = total - sum(
++                value for index, value in enumerate(row) if index != gpu_index
++            )
++            if row[gpu_index] < -1e-6:
++                raise ValueError("Non-inference TTFT components exceed measured TTFT")
++    quartiles = np.array([
++        runs[method][1]["e2e_ttft_ns"].quantile([0.25, 0.75]).to_numpy() / 1e6
++        for method in methods
++    ]) if show_iqr else None
++    maximum = float(np.max(quartiles[:, 1])) if show_iqr else float(np.max(totals))
++    if ttft_seed_ranges is not None:
++        maximum = max(maximum, max(ttft_seed_ranges[method][1] for method in methods))
++    row_scale = 1.25 if output_stem == "05_core_method_ablation" else 1.0
++    positions = np.arange(len(methods)) * (1.05 if show_iqr else 0.72) * row_scale
+     left = np.zeros(len(methods))
+-    fig, axis = plt.subplots(figsize=(13, 7.0), facecolor=BACKGROUND)
+-    for index, (label, _, color) in enumerate(COMPONENTS):
++    bar_height = (0.58 if show_iqr else 0.60) * row_scale
++    if output_stem == "02_kv_cache_migration_effect":
++        bar_height *= 0.9
++    elif output_stem == "06_pp_effect_with_kv_recomputation":
++        bar_height *= 1.1
++    height_scale = (1.05 if show_iqr else 0.9 if output_stem == "05_core_method_ablation" else 0.8) * row_scale
++    figure_size = (
++        30 if matched_canvas else 26,
++        11.5 if matched_canvas else height_scale * max(
++            11.0, 2.2 * len(methods) + 4.0
++        ),
++    )
++    fig, axis = plt.subplots(figsize=figure_size, facecolor=BACKGROUND)
++    for index, (label, _, color) in enumerate(plotted_components):
+         widths = [row[index] for row in values]
+-        bars = axis.barh(
+-            positions, widths, left=left, height=0.58, color=color,
+-            edgecolor=BACKGROUND, linewidth=2, label=label,
++        is_scheduler_queue = label == "Scheduler queue"
++        axis.barh(
++            positions, widths, left=left, height=bar_height, color=color,
++            edgecolor=SCHEDULER_EDGE if is_scheduler_queue else BACKGROUND,
++            linewidth=0.8 if is_scheduler_queue else 2,
++            label=("推論フェーズ" if ttft_seed_ranges is not None
++                   and label == "GPU inference" else COMPONENT_LABELS_JA[label]),
+         )
+-        for row_index, (bar, width) in enumerate(zip(bars, widths)):
+-            if width >= maximum * 0.065:
+-                axis.text(
+-                    left[row_index] + width / 2,
+-                    bar.get_y() + bar.get_height() / 2,
+-                    f"{width:.1f}ms", ha="center", va="center", color="white",
+-                    fontsize=10, fontweight="bold",
+-                )
+         left += widths
+-    for position, total in zip(positions, totals):
++    if ttft_seed_ranges is not None:
++        if not np.allclose(left, totals, rtol=0, atol=1e-6):
++            raise ValueError("TTFT breakdown does not match the measured TTFT")
++    if show_iqr:
++        whisker_positions = (
++            positions if output_stem == "01_geographical_redirect_effect"
++            else positions + 0.43 * row_scale
++        )
++        cap_half_height = 0.12 * row_scale
++        for position, (q1, q3) in zip(whisker_positions, quartiles):
++            axis.hlines(position, q1, q3, color=TEXT, linewidth=3.2, zorder=5)
++            axis.vlines((q1, q3), position - cap_half_height,
++                        position + cap_half_height, color=TEXT,
++                        linewidth=3.2, zorder=5)
++    if ttft_seed_ranges is not None:
++        cap_half_height = 0.15 * row_scale
++        for position, method in zip(positions, methods):
++            low, high = ttft_seed_ranges[method]
++            axis.hlines(position, low, high, color="white", linewidth=8, zorder=5)
++            axis.hlines(position, low, high, color="black", linewidth=3.8, zorder=6)
++            axis.vlines((low, high), position - cap_half_height,
++                        position + cap_half_height, color="white",
++                        linewidth=8, zorder=5)
++            axis.vlines((low, high), position - cap_half_height,
++                        position + cap_half_height, color="black",
++                        linewidth=3.8, zorder=6)
++    for index, (position, total) in enumerate(zip(positions, totals)):
++        label_start = (ttft_seed_ranges[methods[index]][1]
++                       if ttft_seed_ranges is not None else total)
++        if show_iqr and output_stem == "01_geographical_redirect_effect":
++            label_start = max(label_start, quartiles[index, 1])
+         axis.text(
+-            total + maximum * 0.015, position, f"{total:.1f}ms (n=600)",
+-            ha="left", va="center", fontsize=10.5, fontweight="bold", color=TEXT,
++            label_start + maximum * (0.03 if show_iqr else 0.05), position,
++            f"{total:.1f}ms",
++            ha="left", va="center", fontsize=font_size,
++            fontweight="bold", color=TEXT,
+         )
+-    axis.set_yticks(positions, [runs[name][0] for name in methods], fontsize=11.5)
++    label_overrides = {
++        **METHOD_LABELS_JA,
++        **PLOT_LABEL_OVERRIDES.get(output_stem, {}),
++    }
++    axis.set_yticks(
++        positions,
++        [label_overrides.get(name, runs[name][0]) for name in methods],
++        fontsize=font_size,
++    )
+     axis.invert_yaxis()
+-    axis.set_xlim(0, maximum * 1.20)
+-    axis.set_xlabel("Mean E2E TTFT components (ms)", fontsize=12)
+-    axis.set_title(
+-        f"Peak 5x: {subtitle}\n" + CONDITION_LABEL,
+-        fontsize=17, pad=18,
++    axis.set_xlim(0, maximum * (1.16 if show_iqr else 1.20))
++    axis.set_xlabel(
++        "E2E TTFT (ms)" if show_iqr else "平均E2E TTFT (ms)",
++        fontsize=font_size,
+     )
++    axis.tick_params(axis="x", labelsize=font_size)
+     axis.grid(axis="x", color=GRID, linewidth=0.8)
+     axis.set_axisbelow(True)
+     axis.spines[["top", "right", "left"]].set_visible(False)
++    handles, labels = axis.get_legend_handles_labels()
++    show_iqr_legend = show_iqr and not (
++        peak == 1 and output_stem == "01_geographical_redirect_effect"
++    )
++    if show_iqr_legend:
++        handles.append(Line2D([0], [0], color=TEXT, linewidth=3.2,
++                              marker="|", markersize=18))
++        labels.append("四分位範囲（Q1–Q3）")
+     axis.legend(
+-        loc="upper center", bbox_to_anchor=(0.5, -0.10), frameon=False,
+-        ncol=3, fontsize=9.2,
++        handles, labels,
++        loc="upper center", bbox_to_anchor=(0.5, -0.22), frameon=False,
++        ncol=3 if show_iqr_legend else 2 if len(plotted_components) == 4 else 3,
++        fontsize=font_size,
+     )
+     fig.tight_layout()
+-    fig.savefig(
+-        FIGURE_ROOT / f"peak_5x_{output_stem}_ttft_breakdown.png", dpi=180,
+-        bbox_inches="tight", facecolor=BACKGROUND,
++    file_prefix = "" if peak == 5 else f"peak_{peak}x_"
++    save_figure(
++        fig,
++        f"{file_prefix}{output_stem}_ttft_breakdown",
++        tight=not matched_canvas,
+     )
+     plt.close(fig)
+ 
+ 
+-def plot_cdf(runs, methods, output_stem, subtitle):
+-    fig, axis = plt.subplots(figsize=(8.4, 5.8), facecolor=BACKGROUND)
++def plot_cdf(runs, methods, output_stem, subtitle, peak=5):
++    font_size = 40
++    height_scale = 1.0 if output_stem == "05_core_method_ablation" else 0.9
++    fig, axis = plt.subplots(
++        figsize=(22, 13 * height_scale), facecolor=BACKGROUND
++    )
++    label_overrides = {
++        **METHOD_LABELS_JA,
++        **PLOT_LABEL_OVERRIDES.get(output_stem, {}),
++    }
+     for method in methods:
+-        label = runs[method][0]
++        label = label_overrides.get(method, runs[method][0])
+         requests = runs[method][1]
+         ttft = np.sort(requests["e2e_ttft_ns"].to_numpy() / 1e6)
+         cdf = np.arange(1, len(ttft) + 1) / len(ttft)
+         axis.plot(
+             ttft, cdf, color=METHOD_COLORS[method],
+-            linestyle=LINE_STYLES[method], linewidth=2.5, label=label,
++            linestyle=LINE_STYLES[method], linewidth=4.0, label=label,
+         )
+-    axis.axvline(2000, color="#c74b3a", linewidth=1.5, alpha=0.65)
+-    axis.text(2025, 0.05, "TTFT SLO: 2s", color="#c74b3a", fontsize=9.5)
+-    axis.set_xlabel("E2E TTFT (ms)", fontsize=12)
+-    axis.set_ylabel("CDF", fontsize=12)
++    axis.axvline(2000, color="#c74b3a", linewidth=4.0, alpha=0.65)
++    axis.text(
++        2025, 0.05, "TTFT SLO", color="#c74b3a",
++        fontsize=font_size,
++    )
++    axis.set_xlabel("E2E TTFT (ms)", fontsize=font_size)
++    axis.set_ylabel("累積確率", fontsize=font_size)
+     axis.set_ylim(0, 1.01)
+     axis.grid(color=GRID, linewidth=0.8)
+     axis.set_axisbelow(True)
+     axis.spines[["top", "right"]].set_visible(False)
+-    axis.legend(frameon=False, fontsize=9.5)
+-    axis.tick_params(labelsize=11)
+-    axis.set_title(f"Peak 5x: {subtitle}\nE2E TTFT distribution", fontsize=17, pad=14)
++    axis.legend(
++        loc="upper center", bbox_to_anchor=(0.5, -0.16), frameon=False,
++        ncol=2, fontsize=font_size,
++    )
++    axis.tick_params(labelsize=font_size)
+     fig.tight_layout()
+-    fig.savefig(
+-        FIGURE_ROOT / f"peak_5x_{output_stem}_ttft_cdf.png", dpi=180,
+-        bbox_inches="tight", facecolor=BACKGROUND,
++    file_prefix = "" if peak == 5 else f"peak_{peak}x_"
++    save_figure(fig, f"{file_prefix}{output_stem}_ttft_cdf")
++    plt.close(fig)
++
++
++def plot_overview_cdf(runs, methods, output_stem, peak=5):
++    font_size = 40
++    fig, axes = plt.subplots(
++        1, 2, figsize=(34, 18 * 0.9), facecolor=BACKGROUND,
++        gridspec_kw={"wspace": 0.08},
++    )
++    for method in methods:
++        requests = runs[method][1]
++        for axis, column in zip(
++            axes, ("e2e_ttft_ns", "queueing_before_ttft_ns")
++        ):
++            values = np.sort(requests[column].to_numpy() / 1e6)
++            cdf = np.arange(1, len(values) + 1) / len(values)
++            axis.plot(
++                values, cdf, color=METHOD_COLORS[method],
++                linestyle=LINE_STYLES[method], linewidth=4.0,
++                label=METHOD_LABELS_JA[method],
++            )
++    axes[0].axvline(2000, color="#c74b3a", linewidth=4.0, alpha=0.65)
++    axes[0].text(
++        2025, 0.05, "TTFT SLO", color="#c74b3a",
++        fontsize=font_size,
++    )
++    axes[0].set_xlabel("E2E TTFT (ms)", fontsize=font_size)
++    axes[1].set_xlabel(
++        "TTFTまでの待ち時間 (ms)", fontsize=font_size
++    )
++    for axis in axes:
++        axis.set_ylabel("累積確率", fontsize=font_size)
++        axis.set_ylim(0, 1.01)
++        axis.grid(color=GRID, linewidth=0.8)
++        axis.set_axisbelow(True)
++        axis.spines[["top", "right"]].set_visible(False)
++        axis.tick_params(labelsize=font_size)
++    handles, labels = axes[0].get_legend_handles_labels()
++    fig.legend(
++        handles, labels, loc="lower center", frameon=False, ncol=2,
++        fontsize=font_size, bbox_to_anchor=(0.5, 0.01),
+     )
++    fig.subplots_adjust(
++        left=0.06, right=0.99, top=0.99, bottom=0.31, wspace=0.08
++    )
++    file_prefix = "" if peak == 5 else f"peak_{peak}x_"
++    save_figure(fig, f"{file_prefix}{output_stem}_ttft_cdf")
+     plt.close(fig)
+ 
+ 
+-def main():
++def main(peaks=None, only_group=None, breakdown_only=False):
+     ANALYSIS_ROOT.mkdir(parents=True, exist_ok=True)
+     FIGURE_ROOT.mkdir(parents=True, exist_ok=True)
+-    runs = load_runs()
+-    write_summary(runs)
+-    for output_stem, subtitle, methods in GROUPS:
+-        plot_breakdown(runs, methods, output_stem, subtitle)
+-        plot_cdf(runs, methods, output_stem, subtitle)
++    if peaks is None:
++        peak_runs = ((5, RUNS),)
++    else:
++        peak_runs = ((peak, runs_for_peak(peak)) for peak in peaks)
++    for peak, run_specs in peak_runs:
++        if only_group is not None:
++            output_stem, subtitle, methods = next(
++                group for group in GROUPS + ADDITIONAL_GROUPS
++                if group[0] == only_group
++            )
++            runs = load_runs(tuple(spec for spec in run_specs if spec[0] in methods))
++            if not all(method in runs for method in methods):
++                raise ValueError(f"Missing results for {only_group} at peak {peak}x")
++            plot_breakdown(runs, methods, output_stem, subtitle, peak)
++            if not breakdown_only:
++                plot_cdf(runs, methods, output_stem, subtitle, peak)
++            continue
++        runs = load_runs(run_specs)
++        write_summary(runs, peak)
++        for output_stem, subtitle, methods in GROUPS:
++            available_methods = tuple(
++                method for method in methods
++                if method != "redirect_cold_pp" or method in runs
++            )
++            plot_breakdown(
++                runs, available_methods, output_stem, subtitle, peak
++            )
++            plot_cdf(runs, available_methods, output_stem, subtitle, peak)
++        for output_stem, subtitle, methods in ADDITIONAL_GROUPS:
++            if all(method in runs for method in methods):
++                plot_breakdown(runs, methods, output_stem, subtitle, peak)
++                plot_cdf(runs, methods, output_stem, subtitle, peak)
++        overview_stem, overview_methods = OVERVIEW_GROUP
++        if all(method in runs for method in overview_methods):
++            plot_breakdown(
++                runs, overview_methods, overview_stem,
++                "Overall proposed-method comparison", peak,
++            )
++            plot_overview_cdf(runs, overview_methods, overview_stem, peak)
+ 
+ 
+ if __name__ == "__main__":
+-    main()
++    parser = argparse.ArgumentParser()
++    parser.add_argument("peaks", nargs="*", type=int)
++    parser.add_argument(
++        "--only-group", choices=[group[0] for group in GROUPS + ADDITIONAL_GROUPS],
++        help="regenerate one comparison without requiring other methods",
++    )
++    parser.add_argument(
++        "--breakdown-only", action="store_true",
++        help="regenerate only the breakdown for --only-group",
++    )
++    options = parser.parse_args()
++    main(options.peaks or (5,), options.only_group, options.breakdown_only)
+diff --git a/experiments/2026-08-25-storyline/04_proposed_method/scripts/run_worker.sh b/experiments/2026-08-25-storyline/04_proposed_method/scripts/run_worker.sh
+index 322d7f5..31f1ef6 100755
+--- a/experiments/2026-08-25-storyline/04_proposed_method/scripts/run_worker.sh
++++ b/experiments/2026-08-25-storyline/04_proposed_method/scripts/run_worker.sh
+@@ -2,13 +2,13 @@
+ set -euo pipefail
+ 
+ if [ "$#" -ne 2 ]; then
+-  echo "usage: $0 <kv_redirect_only|pp_only|kv_redirect_pp> <peak: 2-5>" >&2
++  echo "usage: $0 <kv_redirect_only|pp_only|redirect_cold_pp|kv_redirect_pp> <peak: 2-5>" >&2
+   exit 2
+ fi
+ 
+ METHOD="$1"
+ PEAK="$2"
+-case "$METHOD" in kv_redirect_only|pp_only|kv_redirect_pp) ;; *) exit 2 ;; esac
++case "$METHOD" in kv_redirect_only|pp_only|redirect_cold_pp|kv_redirect_pp) ;; *) exit 2 ;; esac
+ case "$PEAK" in 2|3|4|5) ;; *) exit 2 ;; esac
+ 
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+@@ -29,6 +29,11 @@ case "$METHOD" in
+     CONFIG="$THIS_EXP/configs/airan_hongo_imbalanced_active20_pp2.json"
+     DATASET="$THIS_EXP/workloads_pp2/hongo_peak_${PEAK}x_repeat600_seed1_ai70_30_pp2.jsonl"
+     ;;
++  redirect_cold_pp)
++    POLICY="NEAREST_CAPACITY_MULTI_PRESSURE_COLD_RESERVE"
++    CONFIG="$THIS_EXP/configs/airan_hongo_imbalanced_active20_pp2.json"
++    DATASET="$THIS_EXP/workloads_pp2/hongo_peak_${PEAK}x_repeat600_seed1_ai70_30_pp2.jsonl"
++    ;;
+   kv_redirect_pp)
+     POLICY="NEAREST_CAPACITY_MULTI_PRESSURE_KV_RESERVE"
+     CONFIG="$THIS_EXP/configs/airan_hongo_imbalanced_active20_pp2.json"
+@@ -37,13 +42,17 @@ case "$METHOD" in
+ esac
+ 
+ RUN_NAME="peak_${PEAK}x_${METHOD}_ai70_30"
+-OUTPUT="$EXP_ROOT/results/$RUN_NAME"
+-LOG="$EXP_ROOT/logs/$RUN_NAME.log"
+-mkdir -p "$OUTPUT" "$EXP_ROOT/logs"
++RESULTS_SUBDIR="${RESULTS_SUBDIR:-results}"
++LOGS_SUBDIR="${LOGS_SUBDIR:-logs}"
++RUN_VARIANT="${RUN_VARIANT:-default}"
++OUTPUT="$EXP_ROOT/$RESULTS_SUBDIR/$RUN_NAME"
++LOG="$EXP_ROOT/$LOGS_SUBDIR/$RUN_NAME.log"
++mkdir -p "$OUTPUT" "$EXP_ROOT/$LOGS_SUBDIR"
+ 
+ if [ -f "$OUTPUT/requests.csv" ]; then
+   ROWS="$(awk 'END {print NR - 1}' "$OUTPUT/requests.csv")"
+-  if [ "$ROWS" -eq 600 ]; then
++  HEADER="$(head -n 1 "$OUTPUT/requests.csv")"
++  if [ "$ROWS" -eq 600 ] && [[ "$HEADER" == *gpu_inference_ns* ]] && [[ "$HEADER" == *pp_transfer_ns* ]]; then
+     echo "[$RUN_NAME skip complete]"
+     exit 0
+   fi
+@@ -66,9 +75,11 @@ python3 -m serving \
+   --enable-prefix-caching \
+   --gpu-backbone-bandwidth-gbps 10.7 \
+   --apn-fixed-propagation-ns 300500 \
++  --intra-site-kv-propagation-ns 50000 \
++  --inter-site-kv-propagation-ns 5000000 \
+   --kv-staging-bandwidth-gbytes-per-s 297.8 \
+   --kv-staging-latency-ns 2650 \
+-  --inputs-root "/tmp/astra_runs/storyline_04_${RUN_NAME}" \
++  --inputs-root "/tmp/astra_runs/storyline_04_${RUN_VARIANT}_${RUN_NAME}" \
+   --output "$OUTPUT/requests.csv" \
+   --geographic-user-output "$OUTPUT/users.csv" \
+   --geographic-gpu-output "$OUTPUT/gpus.csv" \
+diff --git a/profiler/.DS_Store b/profiler/.DS_Store
+index 092e14d..ee7200b 100644
+Binary files a/profiler/.DS_Store and b/profiler/.DS_Store differ
+diff --git a/scripts/Dockerfile.sim b/scripts/Dockerfile.sim
+index c40ae00..03c7b69 100644
+--- a/scripts/Dockerfile.sim
++++ b/scripts/Dockerfile.sim
+@@ -1,5 +1,9 @@
+ FROM astrasim/tutorial-micro2024
+ 
++RUN apt-get update \
++    && apt-get install -y --no-install-recommends fonts-noto-cjk \
++    && rm -rf /var/lib/apt/lists/*
++
+ RUN python -m pip install \
+     pyyaml \
+     pyinstrument \
+diff --git a/serving/.DS_Store b/serving/.DS_Store
+index 2ba2016..7afc2ed 100644
+Binary files a/serving/.DS_Store and b/serving/.DS_Store differ
+diff --git a/serving/__main__.py b/serving/__main__.py
+index d5dead3..3c60dbc 100755
+--- a/serving/__main__.py
++++ b/serving/__main__.py
+@@ -151,6 +151,51 @@ def _resolve_instance_dtype(instance, cli_dtype, dtype_to_bits):
+     return dtype
+ 
+ 
++def _write_kv_offload_summary(path, args, raw_cluster_config, schedulers):
++    """Per-instance CPU<->GPU KV counters plus analytical transfer-time estimates.
++
++    The estimates (latency + bytes / bandwidth per transfer) ignore queueing,
++    which ASTRA-Sim does model; they bound how much of each batch's time the
++    link alone could account for.
++    """
++    cpu_mem = raw_cluster_config["nodes"][0]["cpu_mem"]
++    bw = float(cpu_mem["mem_bw"])  # GB/s == bytes/ns
++    lat = float(cpu_mem.get("mem_latency", 0))
++    instances = []
++    for sched in schedulers:
++        row = {"instance_id": sched.instance_id, "node_id": sched.node_id}
++        row.update(sched.kv_offload_stats)
++        row.update(sched.memory.stats)
++        row["h2d_bytes"] = row["prefix_load_bytes"] + row["swap_in_bytes"]
++        row["d2h_bytes"] = row["prefix_store_bytes"] + row["swap_out_bytes"]
++        row["h2d_est_ns"] = row["h2d_transfers"] * lat + row["h2d_bytes"] / bw
++        row["d2h_est_ns"] = ((row["d2h_blocking_transfers"] + row["d2h_async_transfers"]) * lat
++                             + row["d2h_bytes"] / bw)
++        instances.append(row)
++    totals = {}
++    for key, value in instances[0].items():
++        if key in ("instance_id", "node_id"):
++            continue
++        totals[key] = sum(inst[key] for inst in instances)
++    totals["peak_npu_used_bytes_max"] = max(inst["peak_npu_used_bytes"] for inst in instances)
++    totals["peak_cpu_used_bytes_max"] = max(inst["peak_cpu_used_bytes"] for inst in instances)
++    requested = totals["prefill_requested_tokens"]
++    totals["cpu_hit_rate_pct"] = 100.0 * totals["cpu_hit_tokens"] / requested if requested else 0.0
++    totals["gpu_hit_rate_pct"] = 100.0 * totals["gpu_hit_tokens"] / requested if requested else 0.0
++    summary = {
++        "kv_transfer_accounting": args.kv_transfer_accounting,
++        "cpu_prefix_tier": args.cpu_prefix_tier,
++        "cpu_kv_swap": args.cpu_kv_swap,
++        "cpu_link_bw_gbytes_per_s": bw,
++        "cpu_link_latency_ns": lat,
++        "totals": totals,
++        "instances": instances,
++    }
++    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
++    with open(path, "w") as f:
++        json.dump(summary, f, indent=2)
++
++
+ def _build_instance_runtime_configs(instances, args, dtype_to_bits):
+     runtime_configs = []
+     for instance_id, instance in enumerate(instances):
+@@ -292,7 +337,17 @@ def main():
+                         'be used by NEAREST_REJECT / NEAREST_MIGRATE / NEAREST_MIGRATE_KV (capacity-check '
+                         'round trip, backbone forward, and KV migration APN leg), modeling a fixed-RTT access '
+                         'network (e.g. APN) instead of physical-distance-proportional latency. '
++                        'The site-aware KV propagation flags take precedence for KV migration. '
+                         '--gpu-backbone-distance-m becomes optional when this is set.')
++    parser.add_argument('--intra-site-kv-propagation-ns', type=float, default=None,
++                        help='KV-cache migration propagation delay in ns when source and target instances '
++                        'have the same cluster site. Must be set together with '
++                        '--inter-site-kv-propagation-ns; overrides the KV portion of '
++                        '--apn-fixed-propagation-ns only.')
++    parser.add_argument('--inter-site-kv-propagation-ns', type=float, default=None,
++                        help='KV-cache migration propagation delay in ns when source and target instances '
++                        'have different cluster sites. Must be set together with '
++                        '--intra-site-kv-propagation-ns.')
+     parser.add_argument('--kv-staging-bandwidth-gbytes-per-s', type=float, default=None,
+                         help='CPU staging bandwidth in GB/s for cross-instance KV migration (NEAREST_MIGRATE_KV). '
+                         'When set together with --kv-staging-latency-ns, KV migration time becomes '
+@@ -301,6 +356,18 @@ def main():
+     parser.add_argument('--kv-staging-latency-ns', type=float, default=None,
+                         help='CPU staging fixed latency in ns for cross-instance KV migration (NEAREST_MIGRATE_KV). '
+                         'Charged once per staging hop (source and target); see --kv-staging-bandwidth-gbytes-per-s.')
++    parser.add_argument('--kv-source-staging', action=argparse.BooleanOptionalAction, default=True,
++                        help='Charge the source GPU->CPU staging leg of a KV migration. Disable with '
++                        '--no-kv-source-staging when the source KV already resides in a CPU pool '
++                        '(e.g. LMCache offload at store time) so only APN + target CPU->GPU staging apply.')
++    parser.add_argument('--mobility-mode', type=str, choices=['none', 'kv_move', 'request_forward'], default='none',
++                        help='How to react to workload-tagged user-mobility events (mobility_moved/'
++                        'mobility_source_instance_id/mobility_target_instance_id fields), resolved ahead of '
++                        'the normal --request-routing-policy redirect logic. "none" is a no-op (default). '
++                        '"kv_move" migrates the user\'s KV to the new cell once, then routes directly there. '
++                        '"request_forward" keeps the KV/session anchor at the old cell and pays a repeated '
++                        'backbone-forward cost (via --gpu-backbone-bandwidth-gbps / --apn-fixed-propagation-ns) '
++                        'on every post-move request. See experiments/2026-08-29-user-mobility.')
+     parser.add_argument('--second-ttft-reserve-token-time-ns', type=float, default=100000.0,
+                         help='Estimated nanoseconds per token used by NEAREST_SECOND_TTFT_RESERVE for queue, '
+                         'capacity-release, and prefill prediction')
+@@ -447,6 +514,22 @@ def main():
+                         help='logging verbosity: WARNING (minimal), INFO (per-iteration details), DEBUG (per-layer memory)')
+     parser.add_argument('--kv-cache-dtype', type=str, choices=['auto', 'fp8'], default='auto',
+                         help='KV cache data type: auto (use default profile.csv) or fp8 (use profile_fp8.csv, halves KV cache memory)')
++    parser.add_argument('--kv-transfer-accounting', type=str, choices=['legacy', 'physical'], default='legacy',
++                        help='legacy (default) keeps the original KV transfer charges; physical charges only '
++                        'bytes that really cross the CPU link: GPU prefix-cache drops are free, preempted '
++                        'requests keep their KV resident unless --cpu-kv-swap, CPU prefix-tier hits are '
++                        'loaded once, and GPU->CPU traffic uses its own queue (full-duplex link)')
++    parser.add_argument('--cpu-prefix-tier', action=argparse.BooleanOptionalAction, default=False,
++                        help='per-instance write-through CPU prefix-cache tier sized by cpu_mem.mem_size. '
++                        'GPU->CPU copies overlap compute; CPU->GPU loads block the batch. '
++                        'Requires --kv-transfer-accounting physical')
++    parser.add_argument('--cpu-kv-swap', action=argparse.BooleanOptionalAction, default=False,
++                        help='swap a preempted running request\'s KV to CPU memory and reload it on resume. '
++                        'Falls back to keeping the KV on the GPU when CPU memory is full. '
++                        'Requires --kv-transfer-accounting physical')
++    parser.add_argument('--kv-offload-summary-output', type=str, default=None,
++                        help='optional JSON path for per-instance CPU<->GPU KV transfer, eviction, '
++                        'preemption and memory-peak counters')
+     parser.add_argument('--network-backend', type=str, choices=['analytical', 'ns3'], default='analytical',
+                         help='network simulation backend: analytical (fast, default) or ns3 (detailed, WIP)')
+ 
+@@ -484,6 +567,18 @@ def main():
+                         'geographic` (--gpus-output). Read-only input for --geographic-gpu-output coordinates')
+ 
+     args = parser.parse_args()
++    physical_kv_accounting = args.kv_transfer_accounting == 'physical'
++    if (args.cpu_prefix_tier or args.cpu_kv_swap) and not physical_kv_accounting:
++        parser.error('--cpu-prefix-tier/--cpu-kv-swap require --kv-transfer-accounting physical')
++    if args.cpu_prefix_tier:
++        if args.enable_prefix_sharing or args.prefix_storage == 'CXL':
++            parser.error('--cpu-prefix-tier is a per-instance tier; it cannot be combined with '
++                         '--enable-prefix-sharing or --prefix-storage CXL')
++        if not args.enable_prefix_caching:
++            parser.error('--cpu-prefix-tier requires --enable-prefix-caching')
++        args.prefix_storage = 'CPU'
++    elif physical_kv_accounting and args.prefix_storage != 'None':
++        parser.error('--kv-transfer-accounting physical supports CPU prefix storage only via --cpu-prefix-tier')
+     configure_graph_converter(args.graph_converter)
+     configure_trace_io(args.trace_io)
+     
+@@ -519,8 +614,10 @@ def main():
+     # ---------------------------------- Extract cluster config -----------------------------------
+     cluster = build_cluster_config(
+         astra_sim, args.cluster_config, build_enable_local_offloading, build_enable_attn_offloading,
+-        inputs_root=run_paths.inputs_root, pp_size_override=args.pp_size)
++        inputs_root=run_paths.inputs_root, pp_size_override=args.pp_size,
++        duplex_cpu_link=physical_kv_accounting)
+     num_nodes = cluster["num_nodes"]
++    configure_kv_transfer_devices(num_nodes if physical_kv_accounting else None)
+     num_instances = cluster["num_instances"]
+     instances = cluster["instances"]
+     inst2node_mapping = cluster["inst2node_mapping"]
+@@ -658,6 +755,10 @@ def main():
+             cxl_mem,
+             ep_size=instance.get("ep_total", 1),
+             kv_cache_dtype=inst_cfg["kv_cache_dtype"],
++            site=instance.get("site"),
++            physical_kv_accounting=physical_kv_accounting,
++            cpu_prefix_tier=args.cpu_prefix_tier,
++            cpu_kv_swap=args.cpu_kv_swap,
+         ))
+ 
+     # Controller for astra-sim process communication
+@@ -669,8 +770,11 @@ def main():
+                     gpu_backbone_bandwidth_gbps=args.gpu_backbone_bandwidth_gbps,
+                     gpu_backbone_distance_m=args.gpu_backbone_distance_m,
+                     apn_fixed_propagation_ns=args.apn_fixed_propagation_ns,
++                    intra_site_kv_propagation_ns=args.intra_site_kv_propagation_ns,
++                    inter_site_kv_propagation_ns=args.inter_site_kv_propagation_ns,
+                     kv_staging_bandwidth_gbytes_per_s=args.kv_staging_bandwidth_gbytes_per_s,
+                     kv_staging_latency_ns=args.kv_staging_latency_ns,
++                    kv_source_staging=args.kv_source_staging,
+                     adaptive_token_time_ns=args.second_ttft_reserve_token_time_ns,
+                     adaptive_iteration_time_ns=args.second_ttft_reserve_iteration_time_ns,
+                     oneshot_redirect_margin_ns=args.oneshot_redirect_margin_ns,
+@@ -688,7 +792,8 @@ def main():
+                     proactive_kv_prewarm_top_k=args.proactive_kv_prewarm_top_k,
+                     proactive_kv_prewarm_lookback_ns=args.proactive_kv_prewarm_lookback_ns,
+                     proactive_kv_prewarm_cooldown_ns=args.proactive_kv_prewarm_cooldown_ns,
+-                    proactive_kv_prewarm_eval_interval_ns=args.proactive_kv_prewarm_eval_interval_ns)
++                    proactive_kv_prewarm_eval_interval_ns=args.proactive_kv_prewarm_eval_interval_ns,
++                    mobility_mode=args.mobility_mode)
+     # Power Modeling if enabled
+     if power_modeling:
+         power_model = PowerModel(power_configs)
+@@ -811,7 +916,17 @@ def main():
+             waiting_request[instance_id] = True
+ 
+         # check request is done
+-        prompt_t, gen_t, finished_reqs = schedulers[instance_id].add_done(id, sys, current)
++        prompt_t, gen_t, finished_reqs = schedulers[instance_id].add_done(
++            id,
++            sys,
++            current,
++            gpu_compute_cycles=(
++                out_dict.get('gpu_compute_cycle', 0) if out_dict is not None else 0
++            ),
++            pp_comm_cycles=(
++                out_dict.get('pp_comm_cycle', 0) if out_dict is not None else 0
++            ),
++        )
+         # add tokens in throughput
+         prompt_th += prompt_t
+         total_prompt += prompt_t
+@@ -1264,6 +1379,11 @@ def main():
+         for i in range(num_instances):
+             schedulers[i].save_output(output_file, is_append=False if i == 0 else True)
+ 
++    if args.kv_offload_summary_output:
++        _write_kv_offload_summary(
++            _cluster_config_path(args.kv_offload_summary_output), args, raw_cluster_config, schedulers)
++        print(f"Saving KV offload summary to: {args.kv_offload_summary_output}")
++
+     if args.routing_candidate_output:
+         candidate_output = _cluster_config_path(args.routing_candidate_output)
+         router.save_candidate_diagnostics(candidate_output)
+diff --git a/serving/core/config_builder.py b/serving/core/config_builder.py
+index 639b1af..8dcfed4 100644
+--- a/serving/core/config_builder.py
++++ b/serving/core/config_builder.py
+@@ -302,7 +302,7 @@ def _apply_pp_size_override(nodes, pp_size_override):
+ 
+ def build_cluster_config(astra_sim, cluster_config_path, enable_local_offloading=False,
+                          enable_attn_offloading=False, inputs_root=None,
+-                         pp_size_override=None):
++                         pp_size_override=None, duplex_cpu_link=False):
+     cluster_config_path = f'../{cluster_config_path}' # move out from astra-sim folder
+     
+     try:
+@@ -432,11 +432,14 @@ def build_cluster_config(astra_sim, cluster_config_path, enable_local_offloading
+     for node_config in nodes:
+         num_instances = node_config["num_instances"]
+         instances = node_config["instances"]
++        node_site = node_config.get("site")
+ 
+         # Check if all required arguments are present in each instance
+         # and resolve parallelism configuration
+         required_keys = ["model_name", "hardware", "npu_mem", "pd_type"]
+         for instance in instances:
++            if "site" not in instance and node_site is not None:
++                instance["site"] = node_site
+             for key in required_keys:
+                 if key not in instance:
+                     raise KeyError(f"Missing required key '{key}' in instance configuration.")
+@@ -523,7 +526,9 @@ def build_cluster_config(astra_sim, cluster_config_path, enable_local_offloading
+                 "memory-type": "PER_NODE_MEMORY_EXPANSION",
+                 "mem-bw": cpu_mem["mem_bw"],
+                 "mem-latency": cpu_mem["mem_latency"],
+-                "num-devices": num_nodes
++                # duplex_cpu_link: devices [num_nodes, 2*num_nodes) carry the
++                # GPU->CPU direction (see trace_generator._d2h_loc)
++                "num-devices": num_nodes * 2 if duplex_cpu_link else num_nodes
+             }
+             # only one type of PIM memory config is supported for now
+             if enable_attn_offloading:
+diff --git a/serving/core/controller.py b/serving/core/controller.py
+index 15035fd..329f911 100644
+--- a/serving/core/controller.py
++++ b/serving/core/controller.py
+@@ -4,10 +4,14 @@ from .logger import get_logger
+ class Controller():
+     def __init__(self, total_num):
+         self.end_dict = {}
++        self.compute_cycles = {}
++        self.pp_comm_cycles = {}
+         self.total_num = total_num
+         self.logger = get_logger(self.__class__)
+         for i in range(total_num):
+             self.end_dict[i] = -1
++            self.compute_cycles[i] = 0
++            self.pp_comm_cycles[i] = 0
+ 
+ 
+     def read_wait(self, p):
+@@ -50,13 +54,28 @@ class Controller():
+         return
+ 
+     def parse_output(self, output):
+-        pattern = r"sys\[(\d+)\] iteration (\d+) finished, (\d+) cycles, exposed communication (\d+) cycles."
++        pattern = (
++            r"sys\[(\d+)\] iteration (\d+) finished, (\d+) cycles, "
++            r"exposed communication (\d+) cycles"
++            r"(?:, gpu computation (\d+) cycles)?"
++            r"(?:, pipeline communication (\d+) cycles)?\."
++        )
+         match = re.search(pattern, output)
+         if match:
+             sys = int(match.group(1))
+             id = int(match.group(2))
+             cycle = int(match.group(3))
+             com_cycle = int(match.group(4))
++            compute_cycle = (
++                int(match.group(5))
++                if match.group(5) is not None
++                else max(0, cycle - com_cycle)
++            )
++            pp_comm_cycle = int(match.group(6) or 0)
++            compute_delta = max(0, compute_cycle - self.compute_cycles[sys])
++            pp_comm_delta = max(0, pp_comm_cycle - self.pp_comm_cycles[sys])
++            self.compute_cycles[sys] = compute_cycle
++            self.pp_comm_cycles[sys] = pp_comm_cycle
+ 
+             if self.end_dict[sys] != id:
+                 self.logger.info(
+@@ -67,5 +86,11 @@ class Controller():
+                     com_cycle,
+                 )
+                 self.end_dict[sys] = id
+-            return {'sys': sys, 'id': id, 'cycle': cycle}
++            return {
++                'sys': sys,
++                'id': id,
++                'cycle': cycle,
++                'gpu_compute_cycle': compute_delta,
++                'pp_comm_cycle': pp_comm_delta,
++            }
+         return
+diff --git a/serving/core/geo_report.py b/serving/core/geo_report.py
+index 2e7a58b..2ff48b1 100644
+--- a/serving/core/geo_report.py
++++ b/serving/core/geo_report.py
+@@ -373,6 +373,16 @@ def write_metadata(path, args, cluster, num_users_static, num_gpus_static):
+             "attributed to every request in it (not divided), representing each request's own wall-clock "
+             "experience rather than an exclusive GPU-time allocation"
+         ),
++        "gpu_inference_definition": (
++            "sum of ASTRA-Sim COMP_NODE execution time across pipeline stages for every batch a request "
++            "participated in before its TTFT was stamped; tensor-parallel ranks within a stage use the "
++            "maximum rank time, while pipeline-stage times are summed"
++        ),
++        "pp_transfer_definition": (
++            "sum of ASTRA-Sim pipeline COMM_SEND elapsed time across stage boundaries for every batch a "
++            "request participated in before its TTFT was stamped; receive-side time is excluded to avoid "
++            "double-counting the same transfer"
++        ),
+         "gpu_utilization_definition": (
+             "union of completed real-batch wall-clock intervals divided by the global workload observation "
+             "window from the earliest request send to the latest request completion; overlapping pipeline "
+diff --git a/serving/core/memory_model.py b/serving/core/memory_model.py
+index 3d39195..53c0733 100755
+--- a/serving/core/memory_model.py
++++ b/serving/core/memory_model.py
+@@ -14,7 +14,7 @@ class Device(Enum):
+     CXL = 3
+ 
+ class MemoryModel():
+-    def __init__(self, model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem=0, ep_size=1, pp_size=1, kv_cache_dtype='auto'):
++    def __init__(self, model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem=0, ep_size=1, pp_size=1, kv_cache_dtype='auto', physical_kv_accounting=False, cpu_prefix_tier=False):
+         self.model = model
+         self.node_id = node_id
+         self.instance_id = instance_id
+@@ -35,6 +35,23 @@ class MemoryModel():
+         self.enable_prefix_caching = enable_prefix_caching
+         self.enable_prefix_sharing = enable_prefix_sharing
+         self.prefix_storage = prefix_storage
++        # physical_kv_accounting: only bytes that really cross NVLink-C2C are
++        # charged (see Scheduler); cpu_prefix_tier: per-instance write-through
++        # CPU prefix tier whose GPU->CPU copies are charged asynchronously.
++        self.physical_kv_accounting = physical_kv_accounting
++        self.cpu_prefix_tier = cpu_prefix_tier
++        self.pending_cpu_store_bytes = 0   # full-cluster bytes awaiting a GPU->CPU copy
++        self._suppress_cpu_store_charge = False
++        self.stats = {
++            "npu_evicted_tokens": 0,
++            "npu_evict_calls": 0,
++            "cpu_evicted_tokens": 0,
++            "cpu_tier_store_bytes": 0,
++            "cpu_tier_seeded_tokens": 0,
++            "cpu_tier_seed_skipped": 0,
++            "peak_npu_used_bytes": 0,
++            "peak_cpu_used_bytes": 0,
++        }
+ 
+         self.config = get_config(model)
+         self.n_embd = self.config['hidden_size']
+@@ -59,9 +76,10 @@ class MemoryModel():
+         if self.weight > self.npu_mem:
+             raise RuntimeError(f"[MemoryModel] [node={self.node_id},inst={self.instance_id}]: Model size {self.weight*self.num_npus//GB_TO_BYTE}GB exceeds total NPU memory {self.npu_mem*self.num_npus//GB_TO_BYTE}GB")
+ 
++        # The router's capacity signature reads this even without prefix caching.
++        self.mem_for_kv = self.npu_mem - self.weight
+         if enable_prefix_caching:
+             one_token_kv_size = self.get_kv(1)
+-            self.mem_for_kv = self.npu_mem - self.weight
+             self.npu_prefix_cache = RadixCache(device='NPU', 
+                                                node_id=self.node_id,
+                                                instance_id=self.instance_id,
+@@ -202,6 +220,20 @@ class MemoryModel():
+ 
+         self.npu_prefix_cache.insert(token_ids[:prefix_len])
+         self.apply_kv_cache_events()
++        if self.cpu_prefix_tier:
++            # A pre-placed prefix was computed before the trace window, so a
++            # write-through tier already holds a copy; mirroring it is free.
++            cpu_need = self.get_kv(prefix_len) * self.num_npus
++            if cpu_need > self.avail_size(Device.CPU):
++                self.evict_prefix_cache(cpu_need - self.avail_size(Device.CPU), Device.CPU)
++            if cpu_need <= self.avail_size(Device.CPU):
++                self._suppress_cpu_store_charge = True
++                self.second_tier_prefix_cache.insert(token_ids[:prefix_len])
++                self.apply_kv_cache_events()
++                self._suppress_cpu_store_charge = False
++                self.stats["cpu_tier_seeded_tokens"] += prefix_len
++            else:
++                self.stats["cpu_tier_seed_skipped"] += 1
+         if mark_speculative:
+             result = self.npu_prefix_cache.match_prefix(token_ids[:prefix_len])
+             if result.last_device_node is not None:
+@@ -228,6 +260,12 @@ class MemoryModel():
+         block_kv_size = 0
+         for i in range(batch_len):
+             req = batch_req[i]
++            if self.physical_kv_accounting:
++                # GPU blocks that a CPU->GPU load will fill this step.
++                if req.swap_state == 'swapped':
++                    block_kv_size += self._block_aligned_kv(req.num_computed_tokens)
++                elif req.pending_cpu_load_tokens > 0:
++                    block_kv_size += self._block_aligned_kv(req.pending_cpu_load_tokens)
+             if req.evict or req.is_prefill():
+                 # Prefill and reloaded decode requests may allocate newly
+                 # computed blocks. Existing evicted KV is reloaded separately
+@@ -263,6 +301,50 @@ class MemoryModel():
+                     block_kv_size += self.get_kv(self.block_size)
+         return block_kv_size
+     
++    def _block_aligned_kv(self, tokens):
++        num_blocks = (tokens + self.block_size - 1) // self.block_size
++        return self.get_kv(num_blocks * self.block_size)
++
++    # -------------------- Running-request swap (physical accounting) --------------------
++
++    def swap_out(self, req):
++        """Copy a preempted request's KV to Grace memory and release its GPU blocks.
++
++        Returns the per-rank bytes written GPU->CPU, or 0 when the CPU pool
++        cannot hold the KV even after evicting unlocked CPU prefix-tier
++        entries (the caller then keeps the KV resident on the GPU).
++        """
++        full_bytes = self._block_aligned_kv(req.num_computed_tokens) * self.num_npus
++        if self.cpu_prefix_tier and full_bytes > self.avail_size(Device.CPU):
++            self.evict_prefix_cache(full_bytes - self.avail_size(Device.CPU), Device.CPU)
++        if self.cpu_mem - self.cpu_used < full_bytes:
++            return 0
++        self.allocate(full_bytes, Device.CPU)
++        req.swapped_cpu_bytes = full_bytes
++        # Unlocking turns the request's GPU blocks into reclaimable cache: the
++        # batch-fit check counts them as usable and LRU eviction reuses them.
++        if req.npu_last_node is not None and req._prefix_locked:
++            self.npu_prefix_cache.dec_lock_ref(req.npu_last_node)
++        req.npu_last_node = None
++        req._prefix_locked = False
++        return full_bytes // self.num_npus
++
++    def swap_in(self, req):
++        """Re-attach a swapped request. Returns per-rank CPU->GPU bytes.
++
++        Blocks that survived on the GPU are re-locked and not reloaded.
++        """
++        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
++        res = self.npu_prefix_cache.match_prefix(tokens)
++        resident = res.hit_length
++        req.npu_last_node = res.last_device_node
++        if req.npu_last_node is not None:
++            self.npu_prefix_cache.inc_lock_ref(req.npu_last_node)
++            req._prefix_locked = True
++        self.free(req.swapped_cpu_bytes, Device.CPU)
++        req.swapped_cpu_bytes = 0
++        return self._block_aligned_kv(max(0, req.num_computed_tokens - resident))
++
+     # get size of kv cache that should be evicted
+     def get_evict_kv(self, req):
+         evict_size = 0
+@@ -316,6 +398,8 @@ class MemoryModel():
+                 (self.npu_used + size) / MB_TO_BYTE,
+             )
+             self.npu_used += size
++            if self.npu_used > self.stats["peak_npu_used_bytes"]:
++                self.stats["peak_npu_used_bytes"] = self.npu_used
+         elif device == Device.CPU:
+             if self.prefix_storage == Device.CPU and self.enable_prefix_sharing:
+                 self.second_tier_prefix_cache.allocate(size)
+@@ -332,6 +416,8 @@ class MemoryModel():
+                     (self.cpu_used + size) / MB_TO_BYTE,
+                 )
+                 self.cpu_used += size
++                if self.cpu_used > self.stats["peak_cpu_used_bytes"]:
++                    self.stats["peak_cpu_used_bytes"] = self.cpu_used
+         elif device == Device.CXL:
+             self.second_tier_prefix_cache.allocate(size)
+         else:
+@@ -419,6 +505,9 @@ class MemoryModel():
+         if device == Device.NPU:
+             return self.npu_prefix_cache.avail_size()
+         elif device == Device.CPU or device == Device.CXL:
++            if self.physical_kv_accounting and device == Device.CPU and not self.enable_prefix_sharing:
++                # Prefix-tier blocks and swapped-out KV share one Grace pool.
++                return max(self.cpu_mem - self.cpu_used, 0)
+             return self.second_tier_prefix_cache.avail_size()
+         else:
+             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to get available size of prefix cache in unsupported device {device}")
+@@ -562,7 +651,14 @@ class MemoryModel():
+         # Each cache instance carries its own bytes-per-token in kv_size:
+         # per-rank for NPU, full-cluster for the second-tier pool.
+         space_needed = (bytes + cache.kv_size - 1) // cache.kv_size
++        before = cache.total_size()
+         cache.evict(space_needed)
++        evicted = before - cache.total_size()
++        if device == Device.NPU:
++            self.stats["npu_evicted_tokens"] += evicted
++            self.stats["npu_evict_calls"] += 1
++        else:
++            self.stats["cpu_evicted_tokens"] += evicted
+ 
+         self.apply_kv_cache_events()
+ 
+@@ -594,6 +690,12 @@ class MemoryModel():
+         #     req.num_computed_tokens = req.prefix_cache_hit
+         if req.num_computed_tokens == 0:
+             req.num_computed_tokens = req.prefix_cache_hit
++            if self.physical_kv_accounting:
++                # Credit is only real once the request lands in a batch; the
++                # scheduler rolls it back otherwise (see _rollback_prefix_credit).
++                req.prefix_credit_pending = req.prefix_cache_hit > 0
++                req.gpu_prefix_hit_tokens = req.npu_cache_hit
++                req.pending_cpu_load_tokens = max(0, req.storage_cache_hit - req.npu_cache_hit)
+             # print(f"Request[{req.id}] prefix cache hit: {req.prefix_cache_hit} tokens (NPU: {req.npu_cache_hit}, {self.prefix_storage}: {req.storage_cache_hit})")
+         # for debugging
+         
+@@ -706,6 +808,9 @@ class MemoryModel():
+                         else:
+                             self._cpu_cache_hashtolen[h] = [tlen, 1]
+                     cpu_byte_alloc += self.get_kv(tlen) * self.num_npus
++                    if self.cpu_prefix_tier and not self._suppress_cpu_store_charge:
++                        self.pending_cpu_store_bytes += self.get_kv(tlen) * self.num_npus
++                        self.stats["cpu_tier_store_bytes"] += self.get_kv(tlen) * self.num_npus
+                 elif isinstance(ev, BlockRemoved):
+                     for h in ev.block_hashes:
+                         if h in self._cpu_cache_hashtolen:
+diff --git a/serving/core/request.py b/serving/core/request.py
+index 4cf71cd..c324d38 100755
+--- a/serving/core/request.py
++++ b/serving/core/request.py
+@@ -46,6 +46,21 @@ class Request:
+         self._prefix_npu_stats_counted = False
+         self._prefix_storage_stats_counted = False
+ 
++        # CPU KV offload (--kv-transfer-accounting physical). Prefix-tier
++        # reuse and running-request swap are tracked separately so their
++        # contributions can be told apart in the per-request CSV.
++        self.prefix_credit_pending = False  # num_computed_tokens holds an unscheduled prefix-hit credit
++        self.pending_cpu_load_tokens = 0    # CPU-tier hit tokens not yet loaded to the GPU
++        self.gpu_prefix_hit_tokens = 0
++        self.cpu_prefix_hit_tokens = 0
++        self.cpu_kv_load_bytes = 0          # prefix-tier CPU->GPU bytes (full cluster)
++        self.swap_state = None              # None | 'swapped' | 'deferred'
++        self.swapped_cpu_bytes = 0
++        self.preempt_count = 0
++        self.swap_out_count = 0
++        self.swap_out_bytes = 0
++        self.swap_in_bytes = 0
++
+         # For agentic session tracking (informational, does not drive scheduling)
+         self.session_id = None
+         self.sub_request_index = None
+@@ -177,6 +192,18 @@ class Request:
+         self.oneshot_formula_redirect_compute_ms = geo.get('oneshot_formula_redirect_compute_ms', '')
+         # <<< SPEC: redirect-on-capacity routing -----------------------------
+ 
++        # --- User mobility (opt-in via --mobility-mode; resolved in router.py
++        # ahead of the redirect-on-capacity policies above, and logged through
++        # separate fields so mobility cost is never conflated with the
++        # load-balancing kv_migration_*/redirect_capacity_reason/rerouted
++        # fields above). Default 'none' leaves every field below at its
++        # benign default. See experiments/2026-08-29-user-mobility. ---
++        self.mobility_action = geo.get('mobility_action', '')
++        self.mobility_source_instance = geo.get('mobility_source_instance', '')
++        self.mobility_target_instance = geo.get('mobility_target_instance', '')
++        self.mobility_kv_migration_ns = geo.get('mobility_kv_migration_ns', 0)
++        self.mobility_request_forward_ns = geo.get('mobility_request_forward_ns', 0)
++
+         # --- KV-cache failover / migration simulation (pre-existing, unrelated to the spec above) ---
+         failover = failover or {}
+         self.failover_mode = failover.get('failover_mode', '')
+@@ -252,6 +279,8 @@ class Request:
+         self.queueing_before_ttft_ns = 0
+         self.decode_queueing_ns = 0
+         self.prefill_service_ns = 0
++        self.gpu_inference_ns = 0
++        self.pp_transfer_ns = 0
+         self.decode_active_ns = 0
+ 
+         # --- TTFT / completion timestamps and derived metrics ---
+@@ -349,7 +378,7 @@ class Request:
+ 
+ # class that manages batch of astra-sim
+ class Batch:
+-    def __init__(self, batch_id, model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, batch_time, kv_size, evict=0, load=0):
++    def __init__(self, batch_id, model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, batch_time, kv_size, evict=0, load=0, store_async=0):
+         self.batch_id = batch_id
+         self.model = model
+         self.total_len = total_len
+@@ -359,10 +388,14 @@ class Batch:
+         self.fired = [] # systems that fired this batch
+         self.requests = []
+         self.end = []
++        self.gpu_compute_cycles_by_sys = {}
++        self.pp_comm_cycles_by_sys = {}
+         # vllm
+         self.kv_size = kv_size
+         self.evict = evict
+         self.load = load
++        # GPU->CPU write-through copy that overlaps with compute (per rank)
++        self.store_async = store_async
+         # for attn prediction
+         self.q_list = q_list
+         self.k_list = k_list
+diff --git a/serving/core/router.py b/serving/core/router.py
+index d9b3c15..004e325 100644
+--- a/serving/core/router.py
++++ b/serving/core/router.py
+@@ -35,6 +35,7 @@ _GEO_FIELDS = (
+     # the geographic workload's per-request row via _two_nearest_gpus() in
+     # workloads/generators/geographic.py, needed by NEAREST_REJECT/NEAREST_MIGRATE.
+     'second_nearest_gpu_id', 'second_nearest_distance_m', 'distance_latency_ns_per_meter',
++    'fallback_scope', 'fallback_candidate_distances_m',
+     'network_throughput_mbps',
+     'request_payload_bytes', 'first_token_payload_bytes',
+     'uplink_distance_latency_ns', 'uplink_serialization_latency_ns', 'uplink_latency_ns',
+@@ -44,6 +45,10 @@ _GEO_FIELDS = (
+     'redirect_capacity_reason',
+     'capacity_running_reqs', 'capacity_max_num_seqs',
+     'capacity_required_kv_bytes', 'capacity_free_npu_bytes',
++    # SPEC: 2026-08-29-user-mobility -- written by
++    # experiments/2026-08-29-user-mobility/scripts/tag_mobility.py, consumed
++    # by Router._resolve_mobility.
++    'mobility_moved', 'mobility_source_instance_id', 'mobility_target_instance_id',
+ )
+ 
+ 
+@@ -69,17 +74,26 @@ class Router:
+             gpu_backbone_bandwidth_gbps=None,
+             gpu_backbone_distance_m=None,
+             # SPEC: fixed-RTT APN model (10cell_apn spec section 6). When set,
+-            # replaces every distance-proportional propagation term in
++            # replaces distance-proportional propagation terms in
+             # _maybe_reject_and_redirect / _maybe_migrate_and_redirect /
+-            # _apply_kv_migration_if_needed with this constant, since a real
+-            # APN link's one-way propagation is uniform across node pairs
+-            # rather than physical-distance-proportional.
++            # _apply_kv_migration_if_needed with this constant. The KV-only
++            # site-aware values below take precedence for cache migration.
+             apn_fixed_propagation_ns=None,
++            # Optional KV-only propagation model. When both values are set,
++            # cache migration uses the source/target scheduler sites instead
++            # of the legacy fixed or distance-derived APN propagation term.
++            intra_site_kv_propagation_ns=None,
++            inter_site_kv_propagation_ns=None,
+             # SPEC: CPU-staging KV migration time model (10cell_apn spec
+             # section 8.3). Both must be set together to activate; otherwise
+             # KV migration keeps the single-hop distance+serialization model.
+             kv_staging_bandwidth_gbytes_per_s=None,
+             kv_staging_latency_ns=None,
++            # When False, skip the source GPU->CPU staging leg: the source KV
++            # is assumed to already sit in a CPU pool (e.g. LMCache offload
++            # at store time), so only the APN leg and the target CPU->GPU
++            # leg are on the critical path.
++            kv_source_staging=True,
+             adaptive_token_time_ns=100_000.0,
+             adaptive_iteration_time_ns=1_000_000.0,
+             oneshot_redirect_margin_ns=200_000_000.0,
+@@ -108,13 +122,30 @@ class Router:
+             proactive_kv_prewarm_lookback_ns=30_000_000_000.0,
+             proactive_kv_prewarm_cooldown_ns=2_000_000_000.0,
+             proactive_kv_prewarm_eval_interval_ns=200_000_000.0,
++            # SPEC: 2026-08-29-user-mobility -- models a user physically
++            # moving between RAN cells mid-session, resolved ahead of every
++            # policy above. Default 'none' reproduces pre-existing behavior
++            # exactly. See experiments/2026-08-29-user-mobility.
++            mobility_mode='none',
+     ):
+         # SPEC: stored for NEAREST_MIGRATE (see _maybe_migrate_and_redirect below).
+         self.gpu_backbone_bandwidth_gbps = gpu_backbone_bandwidth_gbps
+         self.gpu_backbone_distance_m = gpu_backbone_distance_m
+         self.apn_fixed_propagation_ns = apn_fixed_propagation_ns
++        self.intra_site_kv_propagation_ns = intra_site_kv_propagation_ns
++        self.inter_site_kv_propagation_ns = inter_site_kv_propagation_ns
++        if ((intra_site_kv_propagation_ns is None)
++                != (inter_site_kv_propagation_ns is None)):
++            raise ValueError(
++                "Intra-site and inter-site KV propagation delays must be set together"
++            )
++        if (intra_site_kv_propagation_ns is not None
++                and (intra_site_kv_propagation_ns < 0
++                     or inter_site_kv_propagation_ns < 0)):
++            raise ValueError("KV propagation delays must be non-negative")
+         self.kv_staging_bandwidth_gbytes_per_s = kv_staging_bandwidth_gbytes_per_s
+         self.kv_staging_latency_ns = kv_staging_latency_ns
++        self.kv_source_staging = bool(kv_source_staging)
+         self.adaptive_token_time_ns = float(adaptive_token_time_ns)
+         self.adaptive_iteration_time_ns = float(adaptive_iteration_time_ns)
+         self.oneshot_redirect_margin_ns = float(oneshot_redirect_margin_ns)
+@@ -175,6 +206,21 @@ class Router:
+         self.proactive_kv_prewarm_eval_interval_ns = float(
+             proactive_kv_prewarm_eval_interval_ns
+         )
++        # SPEC: 2026-08-29-user-mobility -- a user physically moving between
++        # RAN cells mid-session. Independent of Method A/B/C above: a
++        # per-request routing decision keyed off workload-provided
++        # `mobility_moved`/`mobility_source_instance_id`/
++        # `mobility_target_instance_id` fields, not a background process.
++        self.mobility_mode = mobility_mode
++        if self.mobility_mode not in ('none', 'kv_move', 'request_forward'):
++            raise ValueError(
++                f"Unknown mobility_mode '{mobility_mode}'. "
++                "Supported: none, kv_move, request_forward"
++            )
++        # user_id -> {'migrated': bool}; kv_move charges the KV migration
++        # cost only once per user (their first post-move request); later
++        # requests route directly to the already-migrated target cell.
++        self._user_mobility_state = {}
+         # instance_id -> {user_id -> deque[arrival_ns]}, recent-arrival
+         # history used only for the top-K frequency ranking above.
+         self._instance_user_history = {}
+@@ -199,6 +245,15 @@ class Router:
+         self.decode_schedulers = [s for s in schedulers if s.pd_type == "decode"]
+         self.decode_instances = len(self.decode_schedulers)
+         self.req_num = req_num
++        if self.intra_site_kv_propagation_ns is not None:
++            missing_site = [
++                s.instance_id for s in schedulers if not getattr(s, 'site', None)
++            ]
++            if missing_site:
++                raise ValueError(
++                    "Site-aware KV propagation requires a non-empty cluster "
++                    f"site for every instance; missing instance IDs: {missing_site}"
++                )
+         self.routing_policy = routing_policy.upper()
+         self.seed = seed
+         self._rnd = random.Random(seed) if seed is not None else random
+@@ -1076,7 +1131,40 @@ class Router:
+         )
+         return propagation_ns + serialization_ns
+ 
+-    def _kv_migration_cost_ns(self, sched, req_data):
++    def _kv_migration_propagation_ns(
++            self, source_instance_id, target_instance_id, metadata):
++        if self.intra_site_kv_propagation_ns is not None:
++            source = self._find_scheduler(
++                self.prefill_schedulers, int(source_instance_id)
++            )
++            target = self._find_scheduler(
++                self.prefill_schedulers, int(target_instance_id)
++            )
++            if source is None or target is None:
++                raise RuntimeError(
++                    "KV migration source and target must match available "
++                    "prefill instances for site-aware propagation"
++                )
++            propagation_ns = (
++                self.intra_site_kv_propagation_ns
++                if source.site == target.site
++                else self.inter_site_kv_propagation_ns
++            )
++            return round(propagation_ns)
++        if self.apn_fixed_propagation_ns is not None:
++            return round(self.apn_fixed_propagation_ns)
++        distance_m = float(metadata.get(
++            'kv_migration_distance_m',
++            self.gpu_backbone_distance_m or DEFAULT_KV_MIGRATION_DISTANCE_M,
++        ))
++        per_meter_ns = float(metadata.get(
++            'distance_latency_ns_per_meter',
++            DEFAULT_DISTANCE_LATENCY_NS_PER_M,
++        ))
++        return round(distance_m * per_meter_ns)
++
++    def _kv_migration_cost_ns(
++            self, sched, req_data, source_instance_id=None):
+         reuse_tokens = min(
+             int(req_data.get('reuse_prefix_toks', 0)),
+             int(req_data.get('input_toks', 0)),
+@@ -1089,27 +1177,122 @@ class Router:
+             self.gpu_backbone_bandwidth_gbps or DEFAULT_KV_MIGRATION_BANDWIDTH_GBPS,
+         ))
+         serialization_ns = round(8.0 * migration_bytes / bandwidth_gbps)
+-        if self.apn_fixed_propagation_ns is not None:
+-            propagation_ns = round(self.apn_fixed_propagation_ns)
+-        else:
+-            distance_m = float(req_data.get(
+-                'kv_migration_distance_m',
+-                self.gpu_backbone_distance_m or DEFAULT_KV_MIGRATION_DISTANCE_M,
+-            ))
+-            per_meter_ns = float(req_data.get(
+-                'distance_latency_ns_per_meter',
+-                DEFAULT_DISTANCE_LATENCY_NS_PER_M,
+-            ))
+-            propagation_ns = round(distance_m * per_meter_ns)
++        propagation_ns = self._kv_migration_propagation_ns(
++            source_instance_id, sched.instance_id, req_data
++        )
+         apn_leg_ns = propagation_ns + serialization_ns
+         if self.kv_staging_bandwidth_gbytes_per_s is not None and self.kv_staging_latency_ns is not None:
+-            staging_ns = (
+-                self.kv_staging_latency_ns +
+-                migration_bytes / self.kv_staging_bandwidth_gbytes_per_s
+-            )
+-            return round(staging_ns + apn_leg_ns + staging_ns)
++            return round(self._add_kv_staging_ns(apn_leg_ns, migration_bytes))
+         return apn_leg_ns
+ 
++    def _add_kv_staging_ns(self, apn_leg_ns, migration_bytes):
++        """APN leg plus the CPU-staging legs around it.
++
++        One staging leg = latency + bytes / bandwidth (GB/s equals bytes/ns).
++        The target CPU->GPU leg is always charged; the source GPU->CPU leg
++        only when kv_source_staging is True. Returns apn_leg_ns unchanged
++        when staging is not configured.
++        """
++        if self.kv_staging_bandwidth_gbytes_per_s is None or self.kv_staging_latency_ns is None:
++            return apn_leg_ns
++        staging_ns = (
++            self.kv_staging_latency_ns +
++            migration_bytes / self.kv_staging_bandwidth_gbytes_per_s
++        )
++        if self.kv_source_staging:
++            return staging_ns + apn_leg_ns + staging_ns
++        return apn_leg_ns + staging_ns
++
++    # >>> SPEC: 2026-08-29-user-mobility -- see experiments/2026-08-29-user-mobility.
++    def _resolve_mobility(self, req_data, current_time_ns):
++        """Resolve a workload-tagged user-mobility event ahead of every
++        redirect-on-capacity policy above.
++
++        Workload rows carry `mobility_moved`/`mobility_source_instance_id`/
++        `mobility_target_instance_id` (PP-folded logical cell ids) when the
++        request's user has physically moved. `self.mobility_mode` decides HOW
++        the system reacts, independent of the load-balancing KV migration/
++        redirect mechanism above -- logged through separate `mobility_*`
++        fields so the two causes are never conflated in the output CSV:
++        - 'kv_move': migrate the user's KV to the new cell once (charged on
++          the first post-move request only), then route directly there for
++          every subsequent request.
++        - 'request_forward': the KV/session anchor never moves; every
++          post-move request instead pays a repeated backbone-forward cost,
++          using the same formula NEAREST_MIGRATE charges for its GPU-to-GPU
++          hop.
++
++        Returns True if the request was deferred (arrival time pushed back
++        and the caller must reinsert it into the pending queue instead of
++        routing it now); False if it was resolved without deferring.
++        """
++        req_data['_mobility_resolved'] = True
++        geo = req_data.get('geo')
++        if geo is None or not geo.get('mobility_moved'):
++            return False
++
++        # `anchor_cell` is the user's true KV/session home -- their 1st
++        # request's assigned_instance_id, as tagged by tag_mobility.py --
++        # NOT this row's own (independently-computed, sometimes jittered
++        # across workload repeat cycles) `assigned_instance_id`. Every
++        # mobility decision below is relative to this anchor, not to
++        # whatever the row's raw nearest-GPU field happens to say.
++        user_id = geo.get('user_id')
++        anchor_cell = int(geo['mobility_source_instance_id'])
++        target_cell = int(geo['mobility_target_instance_id'])
++        geo['mobility_source_instance'] = anchor_cell
++        geo['mobility_target_instance'] = target_cell
++
++        if target_cell == anchor_cell:
++            geo['mobility_action'] = 'none_same_cell'
++            return False
++
++        if self.mobility_mode == 'kv_move':
++            state = self._user_mobility_state.setdefault(
++                user_id, {'migrated': False}
++            )
++            geo['mobility_action'] = 'migrate_kv'
++            if state['migrated']:
++                req_data['assigned_instance_id'] = target_cell
++                return False
++            target_sched = self._find_scheduler(self.prefill_schedulers, target_cell)
++            if target_sched is None:
++                raise RuntimeError(
++                    f"mobility_target_instance_id {target_cell} does not "
++                    "match any available prefill instance."
++                )
++            migration_ns = self._kv_migration_cost_ns(
++                target_sched, req_data, source_instance_id=anchor_cell
++            )
++            state['migrated'] = True
++            req_data['assigned_instance_id'] = target_cell
++            req_data['arrival_time_ns'] = current_time_ns + migration_ns
++            geo['mobility_kv_migration_ns'] = migration_ns
++            return True
++
++        # mobility_mode == 'request_forward'
++        if self.gpu_backbone_bandwidth_gbps is None:
++            raise RuntimeError(
++                "mobility_mode 'request_forward' requires "
++                "--gpu-backbone-bandwidth-gbps."
++            )
++        if self.gpu_backbone_distance_m is None and self.apn_fixed_propagation_ns is None:
++            raise RuntimeError(
++                "mobility_mode 'request_forward' requires either "
++                "--gpu-backbone-distance-m or --apn-fixed-propagation-ns."
++            )
++        forward_ns = self._request_migration_cost_ns(geo)
++        # The KV/session anchor never moves in this mode: force routing back
++        # to it (overriding this row's own, possibly-jittered nearest-GPU
++        # field) so the forward cost actually corresponds to where the
++        # request ends up being served.
++        req_data['assigned_instance_id'] = anchor_cell
++        req_data['arrival_time_ns'] = current_time_ns + forward_ns
++        geo['mobility_action'] = 'forward_request'
++        geo['mobility_request_forward_ns'] = forward_ns
++        return True
++    # <<< SPEC: 2026-08-29-user-mobility
++
+     def _scheduler_work_tokens(self, sched):
+         work = sum(
+             max(0, req.original_input - req.num_computed_tokens)
+@@ -1235,7 +1418,9 @@ class Router:
+             request_migration + target_wait + target_queue +
+             self._work_time_ns(target, input_tokens) + target_response
+         )
+-        kv_migration = self._kv_migration_cost_ns(target, req_data)
++        kv_migration = self._kv_migration_cost_ns(
++            target, req_data, source_instance_id=home_id
++        )
+         t_kv = (
+             request_migration + kv_migration + target_wait + target_queue +
+             self._work_time_ns(target, input_tokens - reuse_tokens) + target_response
+@@ -1371,6 +1556,8 @@ class Router:
+             candidates = [
+                 sched for sched in self.prefill_schedulers
+                 if int(sched.instance_id) != home_id
++                and (geo.get('fallback_scope') != 'other_site'
++                     or sched.site != home.site)
+             ]
+             candidates.sort(key=lambda sched: (
+                 int(sched.instance_id) != second_id, int(sched.instance_id)
+@@ -1475,7 +1662,9 @@ class Router:
+                 features, 'NEAREST_MIGRATE_KV'
+             )
+             kv_migration = (
+-                self._kv_migration_cost_ns(target, req_data)
++                self._kv_migration_cost_ns(
++                    target, req_data, source_instance_id=home_id
++                )
+                 if reuse_tokens > 0 else 0
+             )
+             total = (
+@@ -1539,6 +1728,11 @@ class Router:
+         redirect_total = selected_target['total']
+         target_id = selected_target['target_id']
+         target = selected_target['target']
++        target_distance_m = float(
++            geo.get('fallback_candidate_distances_m', {}).get(
++                str(target_id), geo['second_nearest_distance_m']
++            )
++        )
+         redirect_prediction = selected_target['prediction']
+         kv_migration = selected_target['kv_migration']
+ 
+@@ -1697,7 +1891,7 @@ class Router:
+         geo.update({
+             'nearest_gpu_id': geo.get('gpu_id'),
+             'gpu_id': target_id,
+-            'distance_m': float(geo['second_nearest_distance_m']),
++            'distance_m': target_distance_m,
+             'downlink_distance_latency_ns': downlink_distance_ns,
+             'downlink_serialization_latency_ns': downlink_serialization_ns,
+             'downlink_latency_ns': downlink_distance_ns + downlink_serialization_ns,
+@@ -1845,7 +2039,12 @@ class Router:
+         target_snapshot = self._capacity_snapshot(target, req_data)
+         target_admissible = bool(target_snapshot['admissible'])
+         request_migration = self._request_migration_cost_ns(geo)
+-        kv_migration = self._kv_migration_cost_ns(target, req_data) if reuse_tokens > 0 else 0
++        kv_migration = (
++            self._kv_migration_cost_ns(
++                target, req_data, source_instance_id=home_id
++            )
++            if reuse_tokens > 0 else 0
++        )
+         target_prefill = input_tokens - reuse_tokens if reuse_tokens > 0 else input_tokens
+         second_distance_m = float(geo['second_nearest_distance_m'])
+         per_meter_ns = float(geo['distance_latency_ns_per_meter'])
+@@ -2329,15 +2528,11 @@ class Router:
+         migration_bytes = sched.memory.get_kv(billable_tokens) * sched.num_npus
+         bandwidth_mbps = float(failover['kv_migration_bandwidth_gbps']) * 1000.0
+         serialization_ns = round(8000.0 * migration_bytes / bandwidth_mbps) if bandwidth_mbps > 0 else 0
+-        # SPEC: fixed APN propagation (10cell_apn spec section 6) overrides
+-        # the distance-proportional APN leg when set.
+-        if self.apn_fixed_propagation_ns is not None:
+-            distance_ns = round(self.apn_fixed_propagation_ns)
+-        else:
+-            distance_ns = round(
+-                float(failover['kv_migration_distance_m']) *
+-                float(failover['distance_latency_ns_per_meter'])
+-            )
++        distance_ns = self._kv_migration_propagation_ns(
++            failover['failed_instance_id'],
++            failover['target_instance_id'],
++            failover,
++        )
+         apn_leg_ns = distance_ns + serialization_ns
+         # SPEC: CPU-staging KV migration time model (10cell_apn spec section
+         # 8.3) -- source GPU->CPU, APN transfer, CPU->target GPU, all
+@@ -2346,8 +2541,7 @@ class Router:
+         # set; otherwise migration stays a single-hop distance+serialization
+         # cost (existing behavior).
+         if self.kv_staging_bandwidth_gbytes_per_s is not None and self.kv_staging_latency_ns is not None:
+-            staging_ns = self.kv_staging_latency_ns + migration_bytes / self.kv_staging_bandwidth_gbytes_per_s
+-            migration_ns = staging_ns + apn_leg_ns + staging_ns
++            migration_ns = self._add_kv_staging_ns(apn_leg_ns, migration_bytes)
+         else:
+             migration_ns = apn_leg_ns
+ 
+@@ -2538,6 +2732,7 @@ class Router:
+                 estimated_transfer_ns = self._kv_migration_cost_ns(
+                     target_sched,
+                     {'reuse_prefix_toks': seeded_tokens, 'input_toks': seeded_tokens},
++                    source_instance_id=instance_id,
+                 )
+                 self.proactive_migration_log.append({
+                     'trigger_time_ns': int(current_time_ns),
+@@ -2580,6 +2775,21 @@ class Router:
+             self._record_initial_capacity_context(req_data)
+             self._record_user_activity(req_data, current_time_ns)
+ 
++            # >>> SPEC: 2026-08-29-user-mobility. Resolved before every
++            # redirect-on-capacity policy below, so a moved user's
++            # post-mobility assigned_instance_id is what the normal
++            # capacity-aware routing then evaluates (a further capacity
++            # redirect on top of a mobility move is still possible, and
++            # stays distinguishable since it's logged through the
++            # pre-existing redirect_capacity_reason/rerouted/kv_migration_*
++            # fields, not the mobility_* ones).
++            if self.mobility_mode != "none" and not req_data.get('_mobility_resolved', False):
++                if self._resolve_mobility(req_data, current_time_ns):
++                    self._pending_requests.pop(self._pending_idx)
++                    self._requeue_deferred_request(req_data)
++                    continue
++            # <<< SPEC: 2026-08-29-user-mobility
++
+             # >>> SPEC: redirect-on-capacity routing. Base router.py went
+             # straight from the arrival check above to
+             # `instance_id = self._select_instance(...)` below — everything
+diff --git a/serving/core/scheduler.py b/serving/core/scheduler.py
+index dd9f5ac..9c89a05 100755
+--- a/serving/core/scheduler.py
++++ b/serving/core/scheduler.py
+@@ -20,11 +20,14 @@ class Scheduler:
+                  num_npus, tp_size, pp_size, npu_mem, cpu_mem,
+                  start_npu, pd_type, fp, block_size, req_num,
+                  prioritize_prefill, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, enable_chunked_prefill=False,
+-                 long_prefill_token_threshold=0, cxl_mem=0, ep_size=1, kv_cache_dtype='auto'):
++                 long_prefill_token_threshold=0, cxl_mem=0, ep_size=1,
++                 kv_cache_dtype='auto', site=None,
++                 physical_kv_accounting=False, cpu_prefix_tier=False, cpu_kv_swap=False):
+         self.model = model
+         self.config = get_config(model)
+         self.node_id = node_id
+         self.instance_id = instance_id
++        self.site = site
+         self.max_num_seqs = max_num_seqs
+         self.max_num_batched_tokens = min(max_num_batched_tokens, self.config['max_position_embeddings'])
+         self.long_prefill_token_threshold = long_prefill_token_threshold
+@@ -39,6 +42,29 @@ class Scheduler:
+         self.enable_chunked_prefill = enable_chunked_prefill
+         self.prefix_storage = prefix_storage
+         self.prioritize_prefill = prioritize_prefill
++        # physical_kv_accounting charges only bytes that really cross
++        # NVLink-C2C: dropping a GPU prefix-cache entry is free, a preempted
++        # request either keeps its KV resident (deferred) or is swapped to
++        # Grace memory (cpu_kv_swap), and CPU prefix-tier hits are loaded once.
++        self.physical_kv_accounting = physical_kv_accounting
++        self.cpu_prefix_tier = cpu_prefix_tier
++        self.cpu_kv_swap = cpu_kv_swap
++        self.kv_offload_stats = {
++            "preemptions": 0,
++            "swap_outs": 0,
++            "swap_ins": 0,
++            "swap_fallbacks": 0,
++            "swap_out_bytes": 0,
++            "swap_in_bytes": 0,
++            "prefix_load_bytes": 0,
++            "prefix_store_bytes": 0,
++            "h2d_transfers": 0,
++            "d2h_blocking_transfers": 0,
++            "d2h_async_transfers": 0,
++            "cpu_hit_tokens": 0,
++            "gpu_hit_tokens": 0,
++            "prefill_requested_tokens": 0,
++        }
+         # lists are sorted in arrival time manner
+         self.request = []
+         self.inflight = []
+@@ -50,12 +76,27 @@ class Scheduler:
+         self.batch_busy_intervals_ns = []
+ 
+         # memory model
+-        self.memory = MemoryModel(model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem, ep_size=ep_size, pp_size=pp_size, kv_cache_dtype=kv_cache_dtype)
++        self.memory = MemoryModel(model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem, ep_size=ep_size, pp_size=pp_size, kv_cache_dtype=kv_cache_dtype, physical_kv_accounting=physical_kv_accounting, cpu_prefix_tier=cpu_prefix_tier)
+ 
+         # logger
+         self.logger = get_logger(self.__class__, node_id=node_id, instance_id=instance_id)
+     
+  
++    def _rollback_prefix_credit(self, req):
++        """Undo a prefix-hit credit for a request that did not enter a batch.
++
++        Without this, num_computed_tokens keeps the hit while the cache nodes
++        are unlocked, so a later batch would skip both the recompute and the
++        CPU->GPU load for tokens that may already be evicted. A full-input hit
++        is kept: the chunked-prefill path relies on it being admitted as a
++        one-token decode on the next step.
++        """
++        if self.physical_kv_accounting and req.prefix_credit_pending and req.is_prefill():
++            req.num_computed_tokens = 0
++            req.prefix_credit_pending = False
++            req.pending_cpu_load_tokens = 0
++            req.gpu_prefix_hit_tokens = 0
++
+     def schedule(self, current, sys, batch_id=-1):
+         if self.enable_prefix_caching:
+             return self.schedule_with_prefix(current, sys, batch_id)
+@@ -485,6 +526,11 @@ class Scheduler:
+                         scheduled_tokens[req.id] = chunk
+                         token_budget -= chunk
+ 
++                if self.physical_kv_accounting:
++                    kept = {req.id for req in new_batch_req}
++                    for req in batch_req:
++                        if req.id not in kept:
++                            self._rollback_prefix_credit(req)
+                 batch_req = new_batch_req
+                 batch_len = len(batch_req)
+             else:
+@@ -534,6 +580,7 @@ class Scheduler:
+             
+             # ============ STEP 3: Eviction if needed ============
+             evicted_req = []
++            swap_out_size = 0  # per-rank GPU->CPU bytes for swapped-out requests
+             while temp_len == 0:
+                 # print("eviction occurs!!")
+                 if len(gen_req) == 0:
+@@ -545,6 +592,8 @@ class Scheduler:
+                             self.memory.unlock_prefix(req, Device.NPU)
+                             self.memory.erase_prefix_info(req)
+                             req._prefix_locked = False
++                    for req in batch_req:
++                        self._rollback_prefix_credit(req)
+                     return None
+                 
+                 # Check already evicted request
+@@ -560,6 +609,23 @@ class Scheduler:
+                     # self.memory.erase_prefix_info(gen_req[-1])
+                     gen_req[-1]._prefix_locked = False
+                 
++                victim = gen_req[-1]
++                self.kv_offload_stats["preemptions"] += 1
++                victim.preempt_count += 1
++                if self.physical_kv_accounting:
++                    swapped_bytes = self.memory.swap_out(victim) if self.cpu_kv_swap else 0
++                    if swapped_bytes > 0:
++                        victim.swap_state = 'swapped'
++                        victim.swap_out_count += 1
++                        victim.swap_out_bytes += swapped_bytes * self.num_npus
++                        swap_out_size += swapped_bytes
++                        self.kv_offload_stats["swap_outs"] += 1
++                        self.kv_offload_stats["swap_out_bytes"] += swapped_bytes * self.num_npus
++                    else:
++                        if self.cpu_kv_swap:
++                            self.kv_offload_stats["swap_fallbacks"] += 1
++                        victim.swap_state = 'deferred'
++
+                 current_usable_size = self.memory.avail_size(Device.NPU) + self.memory.evictable_size(Device.NPU)
+                 
+                 gen_req[-1].evict = True
+@@ -583,6 +649,7 @@ class Scheduler:
+                     self.memory.unlock_prefix(req, Device.NPU)
+                     self.memory.erase_prefix_info(req)
+                     req._prefix_locked = False
++                self._rollback_prefix_credit(req)
+ 
+             batch_len = temp_len
+             batch_req = batch_req[:batch_len]
+@@ -606,6 +673,33 @@ class Scheduler:
+                         del self.request[i]
+                         break
+ 
++                if self.physical_kv_accounting:
++                    if req.prefix_credit_pending:
++                        self.kv_offload_stats["prefill_requested_tokens"] += req.original_input
++                        self.kv_offload_stats["gpu_hit_tokens"] += req.gpu_prefix_hit_tokens
++                        req.prefix_credit_pending = False
++                    # CPU prefix-tier hit: loaded once, before the first chunk
++                    if req.pending_cpu_load_tokens > 0:
++                        load_bytes = self.memory._block_aligned_kv(req.pending_cpu_load_tokens)
++                        prefix_load_size += load_bytes
++                        req.cpu_prefix_hit_tokens += req.pending_cpu_load_tokens
++                        req.cpu_kv_load_bytes += load_bytes * self.num_npus
++                        self.kv_offload_stats["cpu_hit_tokens"] += req.pending_cpu_load_tokens
++                        self.kv_offload_stats["prefix_load_bytes"] += load_bytes * self.num_npus
++                        req.pending_cpu_load_tokens = 0
++                    if req.evict:
++                        if req.swap_state == 'swapped':
++                            swap_in_bytes = self.memory.swap_in(req)
++                            evict_load_size += swap_in_bytes
++                            req.swap_in_bytes += swap_in_bytes * self.num_npus
++                            self.kv_offload_stats["swap_ins"] += 1
++                            self.kv_offload_stats["swap_in_bytes"] += swap_in_bytes * self.num_npus
++                        # 'deferred' KV never left the GPU: nothing to reload
++                        req.swap_state = None
++                        req.evict = False
++                        self.logger.info("Resuming the request #%d", req.id)
++                    continue
++
+                 # Load prefix cache from storage if needed
+                 if req.is_prefill() and req.storage_cache_hit > req.npu_cache_hit:
+                     prefix_load_size += (req.storage_cache_hit - req.npu_cache_hit) * self.memory.get_kv(1)
+@@ -683,7 +777,7 @@ class Scheduler:
+                 k_list.append(req.num_computed_tokens)  # inevitable modification: was req.input
+             
+             # Storage needs to hold evicted cache
+-            if self.prefix_storage is not None:
++            if self.prefix_storage is not None and not self.physical_kv_accounting:
+                 for req in evicted_req:
+                     self.memory.storage_cache_evicted_req(req)
+ 
+@@ -691,7 +785,22 @@ class Scheduler:
+             # For debugging
+             # self.memory.npu_prefix_cache.pretty_print()
+             # self.memory.npu_prefix_cache.print_prefix_info()
+-            batch = Batch(self.get_batch_id(), self.model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, current, kv_size, evict_size, evict_load_size + prefix_load_size)
++            if self.physical_kv_accounting:
++                # GPU prefix-cache drops are free; only swap-outs block compute.
++                batch_evict = swap_out_size
++                store_async = self.memory.pending_cpu_store_bytes // self.num_npus
++                self.kv_offload_stats["prefix_store_bytes"] += self.memory.pending_cpu_store_bytes
++                self.memory.pending_cpu_store_bytes = 0
++                if evict_load_size + prefix_load_size > 0:
++                    self.kv_offload_stats["h2d_transfers"] += 1
++                if batch_evict > 0:
++                    self.kv_offload_stats["d2h_blocking_transfers"] += 1
++                if store_async > 0:
++                    self.kv_offload_stats["d2h_async_transfers"] += 1
++            else:
++                batch_evict = evict_size
++                store_async = 0
++            batch = Batch(self.get_batch_id(), self.model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, current, kv_size, batch_evict, evict_load_size + prefix_load_size, store_async)
+             batch.fired.append(sys)
+             batch.requests.extend(batch_req)
+             self.inflight.append(batch)
+@@ -726,7 +835,14 @@ class Scheduler:
+                     return batch
+         
+     # pop inflight, add to done
+-    def add_done(self, id, sys, finish):
++    def add_done(
++        self,
++        id,
++        sys,
++        finish,
++        gpu_compute_cycles=None,
++        pp_comm_cycles=None,
++    ):
+         prompt_t = 0
+         gen_t = 0
+         end_reqs = []
+@@ -747,6 +863,10 @@ class Scheduler:
+         if sys in batch.end:
+             return prompt_t, gen_t, end_reqs
+         else:
++            if gpu_compute_cycles is not None:
++                batch.gpu_compute_cycles_by_sys[sys] = gpu_compute_cycles
++            if pp_comm_cycles is not None:
++                batch.pp_comm_cycles_by_sys[sys] = pp_comm_cycles
+             # add to done system
+             batch.end.append(sys)
+             # check all npus are done
+@@ -764,6 +884,29 @@ class Scheduler:
+         batch_dur = finish - batch.batch_time
+         self.batch_busy_intervals_ns.append((batch.batch_time, finish))
+ 
++        if batch.gpu_compute_cycles_by_sys:
++            batch_gpu_inference_ns = 0
++            for stage in range(self.pp_size):
++                stage_start = self.start_npu + stage * self.tp_size
++                stage_cycles = [
++                    batch.gpu_compute_cycles_by_sys.get(stage_start + rank, 0)
++                    for rank in range(self.tp_size)
++                ]
++                batch_gpu_inference_ns += max(stage_cycles, default=0)
++        else:
++            # Compatibility path for direct Scheduler users that do not run
++            # through Controller/ASTRA-Sim output parsing.
++            batch_gpu_inference_ns = batch_dur
++
++        batch_pp_transfer_ns = 0
++        for stage in range(max(0, self.pp_size - 1)):
++            sender_start = self.start_npu + stage * self.tp_size
++            sender_cycles = [
++                batch.pp_comm_cycles_by_sys.get(sender_start + rank, 0)
++                for rank in range(self.tp_size)
++            ]
++            batch_pp_transfer_ns += max(sender_cycles, default=0)
++
+         pool = []
+         for req in batch.requests:
+             # For chunked prefill, use computed tokens to determine prefill vs decode
+@@ -776,6 +919,8 @@ class Scheduler:
+             # edge case still satisfies queueing_before_ttft+prefill_service==ttft.
+             if req.ttft == -1:
+                 req.prefill_service_ns += batch_dur
++                req.gpu_inference_ns += batch_gpu_inference_ns
++                req.pp_transfer_ns += batch_pp_transfer_ns
+             else:
+                 req.decode_active_ns += batch_dur
+ 
+@@ -1078,7 +1223,9 @@ class Scheduler:
+                                 'communication_latency_ns',
+                                 'request_send_time_ns', 'gpu_arrival_time_ns', 'first_schedule_time_ns',
+                                 'first_token_ready_time_ns', 'first_token_received_time_ns', 'request_end_time_ns',
+-                                'queueing_before_ttft_ns', 'prefill_service_ns', 'simulator_ttft_ns', 'e2e_ttft_ns',
++                                'queueing_before_ttft_ns', 'prefill_service_ns',
++                                'gpu_inference_ns', 'pp_transfer_ns',
++                                'simulator_ttft_ns', 'e2e_ttft_ns',
+                                 'decode_queueing_ns', 'decode_active_ns', 'decode_after_ttft_ns',
+                                 'request_completion_latency_ns',
+                                 'ttft_bottleneck', 'total_latency_bottleneck',
+@@ -1176,6 +1323,12 @@ class Scheduler:
+                                 'scheduler_batch_num_seqs',
+                                 'scheduler_prefill_tokens_ahead',
+                                 # <<< SPEC: redirect-on-capacity routing
++                                # --- User mobility (separate from the kv_migration_*/
++                                # redirect_capacity_reason/rerouted load-balancing fields
++                                # below; see experiments/2026-08-29-user-mobility) ---
++                                'mobility_action', 'mobility_source_instance',
++                                'mobility_target_instance', 'mobility_kv_migration_ns',
++                                'mobility_request_forward_ns',
+                                 # --- KV-cache failover / migration (separate, pre-existing feature) ---
+                                 'failover_mode', 'failed_instance_id', 'failover_target_instance_id',
+                                 'reuse_prefix_toks', 'kv_migration_tokens', 'kv_migration_bytes',
+@@ -1192,7 +1345,10 @@ class Scheduler:
+                                 # --- Proactive KV pre-warm (Method C) ---
+                                 'proactive_kv_prewarm_hit', 'proactive_kv_prewarm_hit_tokens',
+                                 'proactive_kv_prewarm_seeded_tokens', 'proactive_kv_prewarm_wasted',
+-                                'proactive_kv_prewarm_pin_applied'])
++                                'proactive_kv_prewarm_pin_applied',
++                                # --- CPU KV offload (populated with --kv-transfer-accounting physical) ---
++                                'gpu_prefix_hit_tokens', 'cpu_prefix_hit_tokens', 'cpu_kv_load_bytes',
++                                'preempt_count', 'swap_out_count', 'swap_out_bytes', 'swap_in_bytes'])
+ 
+             # Write each request's information
+             for req in self.done:
+@@ -1235,6 +1391,8 @@ class Scheduler:
+                     req.request_end_time_ns,
+                     req.queueing_before_ttft_ns,
+                     req.prefill_service_ns,
++                    req.gpu_inference_ns,
++                    req.pp_transfer_ns,
+                     req.ttft,  # simulator_ttft_ns == existing ttft (GPU-arrival to first-token-ready)
+                     req.e2e_ttft_ns,
+                     req.decode_queueing_ns,
+@@ -1359,6 +1517,11 @@ class Scheduler:
+                     req.scheduler_batch_num_seqs,
+                     req.scheduler_prefill_tokens_ahead,
+                     # <<< SPEC: redirect-on-capacity routing
++                    req.mobility_action,
++                    req.mobility_source_instance,
++                    req.mobility_target_instance,
++                    req.mobility_kv_migration_ns,
++                    req.mobility_request_forward_ns,
+                     req.failover_mode,
+                     req.failed_instance_id,
+                     req.failover_target_instance_id,
+@@ -1383,6 +1546,13 @@ class Scheduler:
+                     req.proactive_kv_prewarm_seeded_tokens,
+                     req.proactive_kv_prewarm_wasted,
+                     req.proactive_kv_prewarm_pin_applied,
++                    req.gpu_prefix_hit_tokens,
++                    req.cpu_prefix_hit_tokens,
++                    req.cpu_kv_load_bytes,
++                    req.preempt_count,
++                    req.swap_out_count,
++                    req.swap_out_bytes,
++                    req.swap_in_bytes,
+                 ])
+ 
+ 
+diff --git a/serving/core/trace_generator.py b/serving/core/trace_generator.py
+index 8dd5fc7..4ad0486 100644
+--- a/serving/core/trace_generator.py
++++ b/serving/core/trace_generator.py
+@@ -35,6 +35,23 @@ def configure_trace_io(backend):
+     _trace_io_backend = backend
+ 
+ 
++# Offset added to a REMOTE:<node> id for GPU->CPU traffic. None keeps every
++# CPU transfer on one queue per node (legacy); a value of num_nodes routes
++# writes to a second per-node queue so NVLink-C2C behaves full-duplex.
++_d2h_device_offset = None
++
++
++def configure_kv_transfer_devices(d2h_device_offset):
++    global _d2h_device_offset
++    _d2h_device_offset = d2h_device_offset
++
++
++def _d2h_loc(loc):
++    if _d2h_device_offset is None or not loc.startswith("REMOTE:"):
++        return loc
++    return f"REMOTE:{int(loc.split(':')[1]) + _d2h_device_offset}"
++
++
+ # ----------------------------------------------------------------------
+ # Profile-data paths + variant resolution (mirrors the profiler).
+ # ----------------------------------------------------------------------
+@@ -474,6 +491,16 @@ def _lookup_1d(keys, values, query):
+     if len(keys) == 1:
+         return values[0]
+ 
++    if query > keys[-1]:
++        # Extrapolate along the secant from the largest key <= max/2 to the
++        # max key. The two topmost samples are often only one block apart
++        # (e.g. 2032 and 2048 tokens) and GEMM latency is a staircase, so
++        # their slope is noise and can be ~0 or negative.
++        anchor = max(bisect.bisect_right(keys, keys[-1] / 2) - 1, 0)
++        if anchor == len(keys) - 1:
++            anchor = len(keys) - 2
++        return _linear_interpolate(keys[anchor], values[anchor], keys[-1], values[-1], query)
++
+     lo, hi = _lookup_bounds(keys, query)
+     if lo == hi:
+         # Clamped or exact
+@@ -1482,6 +1509,7 @@ def generate_trace(batch, hardware, tp_size, pp_size, local_ep, ep_total, pd_typ
+     # vllm: add load or eviction in the txt file
+     load_size = batch.load
+     evict_size = batch.evict
++    store_size = batch.store_async
+ 
+     if inputs_root is None:
+         inputs_root = os.path.join(os.getcwd(), "inputs")
+@@ -1550,10 +1578,17 @@ def generate_trace(batch, hardware, tp_size, pp_size, local_ep, ep_total, pd_typ
+         if power_model is not None:
+             power_model.add_dram_energy_consumption(node_id, load_size)
+     if evict_size != 0:
+-        evict = ["kv_evict", '0', 'LOCAL', '0', get_device(placement, None, None, 'kv_evict_loc'), str(evict_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
++        evict = ["kv_evict", '0', 'LOCAL', '0', _d2h_loc(get_device(placement, None, None, 'kv_evict_loc')), str(evict_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
+         mem.append(evict)
+         if power_model is not None:
+             power_model.add_dram_energy_consumption(node_id, evict_size)
++    if store_size != 0:
++        # Write-through copy to the CPU prefix tier; the converter does not
++        # make compute wait on it, so it only costs C2C queue time.
++        store = ["kv_store", '0', 'LOCAL', '0', _d2h_loc(get_device(placement, None, None, 'kv_evict_loc')), str(store_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
++        mem.append(store)
++        if power_model is not None:
++            power_model.add_dram_energy_consumption(node_id, store_size)
+ 
+     if power_model is not None:
+         power_model.print_log(node_id)
+diff --git a/workloads/.DS_Store b/workloads/.DS_Store
+index bf403b9..41e921d 100644
+Binary files a/workloads/.DS_Store and b/workloads/.DS_Store differ

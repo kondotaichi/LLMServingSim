@@ -1,0 +1,85 @@
+diff --git a/astra-sim/workload/HardwareResource.cc b/astra-sim/workload/HardwareResource.cc
+index a0e3a64..5321e7c 100644
+--- a/astra-sim/workload/HardwareResource.cc
++++ b/astra-sim/workload/HardwareResource.cc
+@@ -26,6 +26,7 @@ HardwareResource::HardwareResource(uint32_t num_npus)
+     tics_cpu_ops = 0;
+     tics_gpu_ops = 0;
+     tics_gpu_comms = 0;
++    tics_pp_comms = 0;
+ 
+     cpu_ops_node = NULL;
+     gpu_ops_node = NULL;
+@@ -126,4 +127,5 @@ void HardwareResource::report() {
+     cout << "tics_cpu_ops: " << tics_cpu_ops << endl;
+     cout << "tics_gpu_ops: " << tics_gpu_ops << endl;
+     cout << "tics_gpu_comms: " << tics_gpu_comms << endl;
++    cout << "tics_pp_comms: " << tics_pp_comms << endl;
+ }
+diff --git a/astra-sim/workload/HardwareResource.hh b/astra-sim/workload/HardwareResource.hh
+index 4bf0687..bbb327f 100644
+--- a/astra-sim/workload/HardwareResource.hh
++++ b/astra-sim/workload/HardwareResource.hh
+@@ -38,6 +38,7 @@ class HardwareResource {
+     uint64_t tics_cpu_ops;
+     uint64_t tics_gpu_ops;
+     uint64_t tics_gpu_comms;
++    uint64_t tics_pp_comms;
+ };
+ 
+ }  // namespace AstraSim
+diff --git a/astra-sim/workload/Workload.cc b/astra-sim/workload/Workload.cc
+index abdd3a5..25112d4 100644
+--- a/astra-sim/workload/Workload.cc
++++ b/astra-sim/workload/Workload.cc
+@@ -358,6 +358,7 @@ void Workload::issue_comm(shared_ptr<Chakra::ETFeederNode> node) {
+             fp->set_notifier(this, EventType::CollectiveCommunicationFinished);
+         }
+     } else if (node->type() == ChakraNodeType::COMM_SEND_NODE) {
++        pp_send_start_tick[node->id()] = Sys::boostedTick();
+         sim_request snd_req;
+         snd_req.srcRank = node->comm_src();
+         snd_req.dstRank = node->comm_dst();
+@@ -433,6 +434,14 @@ void Workload::call(EventType event, CallData* data) {
+             shared_ptr<Chakra::ETFeederNode> node =
+                 et_feeder->lookupNode(wlhd->node_id);
+ 
++            if (node->type() == ChakraNodeType::COMM_SEND_NODE) {
++                auto start = pp_send_start_tick.find(node->id());
++                if (start != pp_send_start_tick.end()) {
++                    hw_resource->tics_pp_comms += Sys::boostedTick() - start->second;
++                    pp_send_start_tick.erase(start);
++                }
++            }
++
+             if (sys->trace_enabled) {
+                 LoggerFactory::get_logger("workload")
+                     ->debug("callback,sys->id={}, tick={}, node->id={}, "
+@@ -564,6 +573,7 @@ void Workload::fire() {
+ void Workload::report() {
+     Tick curr_tick = Sys::boostedTick();
+     LoggerFactory::get_logger("workload")
+-        ->info("sys[{}] iteration {} finished, {} cycles, exposed communication {} cycles.",
+-               sys->id, iteration, curr_tick, curr_tick - hw_resource->tics_gpu_ops);
++        ->info("sys[{}] iteration {} finished, {} cycles, exposed communication {} cycles, gpu computation {} cycles, pipeline communication {} cycles.",
++               sys->id, iteration, curr_tick, curr_tick - hw_resource->tics_gpu_ops,
++               hw_resource->tics_gpu_ops, hw_resource->tics_pp_comms);
+ }
+diff --git a/astra-sim/workload/Workload.hh b/astra-sim/workload/Workload.hh
+index 178e5e0..e1c5d4d 100644
+--- a/astra-sim/workload/Workload.hh
++++ b/astra-sim/workload/Workload.hh
+@@ -54,6 +54,7 @@ class Workload : public Callable {
+     Sys* sys;
+     std::unordered_map<int, uint64_t> collective_comm_node_id_map;
+     std::unordered_map<int, DataSet*> collective_comm_wrapper_map;
++    std::unordered_map<uint64_t, uint64_t> pp_send_start_tick;
+     bool is_finished;
+     uint32_t iteration;
+     std::string filename;
+diff --git a/extern/graph_frontend/chakra b/extern/graph_frontend/chakra
+--- a/extern/graph_frontend/chakra
++++ b/extern/graph_frontend/chakra
+@@ -1 +1 @@
+-Subproject commit bf11884f4a8b042219837f63be44e1425d4a35ef
++Subproject commit bf11884f4a8b042219837f63be44e1425d4a35ef-dirty
