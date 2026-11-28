@@ -31,3 +31,12 @@ fitは方向・メモリ種別ごとに行う。全サイズへの単一線形�
 
 ## 完了条件
 Phase A/Bの実測とfit誤差に基づき cpu_mem.mem_bw / mem_latency の候補を定める。現時点ではコードのみ準備、GPU実行未検証。
+
+## Phase B: CUDA Event / synthetic compute overlap
+Phase A results: [REPORT.md](REPORT.md). Phase B measures one-copy and repeated-copy idle CUDA Event time, repeated copies concurrent with BF16 GEMMs (prefill-like M=1024 and decode-like M=16, K=N=8192), plus compute-only baselines. Each sample measures wall time, per-stream event duration and interval intersection using a shared anchor. These are synthetic compute proxies, not actual vLLM attention/decoding; stream interval overlap is not proof of hardware-level concurrency. Compare paired baseline/contended copy and compute slowdown, only interpreting cases with measured interval overlap. Repeated copies help cover longer compute intervals. Phase B uses separate job and output directory, without changing FP8 or Phase A.
+
+```bash
+qsub "$STEP/scripts/measure_overlap.pbs"
+``
+
+Results: results/overlap-<jobid>/samples.csv, summary.csv, meta.json and provenance. GPU execution has not yet been verified.

@@ -1,0 +1,24 @@
+#!/bin/bash
+#PBS -q debug-g
+#PBS -l select=1:mpiprocs=1:ompthreads=8
+#PBS -l walltime=00:20:00
+#PBS -W group_list=gj26
+#PBS -N gh200-c2c-overlap
+#PBS -j oe
+
+set -euo pipefail
+module purge
+module load singularity/4.2.1
+cd "${PBS_O_WORKDIR:?Submit from repository root}"
+REPO="$PWD"
+STEP=experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_01_C2C_PROFILE
+BASE=/work/gj26/b20122/llmservingsim-gh200
+SIF="${C2C_SIF:-$BASE/containers/vllm-v0.19.0-aarch64-cu130-ubuntu2404.sif}"
+OUT="$STEP/results/overlap-${PBS_JOBID:-manual}"
+mkdir -p "$STEP/results"
+test -s "$SIF"
+git rev-parse HEAD
+nvidia-smi
+singularity exec --nv --bind "$REPO:/workspace" --pwd /workspace "$SIF" python3 "$STEP/scripts/measure_overlap.py" --output "$OUT"
+git rev-parse HEAD > "$OUT/commit.txt"
+git status --short > "$OUT/worktree_status.txt"
