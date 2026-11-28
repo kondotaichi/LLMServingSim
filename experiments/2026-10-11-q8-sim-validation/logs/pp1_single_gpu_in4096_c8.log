@@ -1,0 +1,97 @@
+─────────────────────────────── LLMServingSim2.0 ───────────────────────────────
+  A Unified Simulator for Heterogeneous Hardware and Serving Techniques in LLM  
+────────────────────────────────────────────────────────────────────────────────
+      _    _    __  __ ___              _           ___ _       ___   __        
+     | |  | |  |  \/  / __| ___ _ ___ _(_)_ _  __ _/ __(_)_ __ |_  ) /  \       
+     | |__| |__| |\/| \__ \/ -_) '_\ V / | ' \/ _` \__ \ | '  \ / / | () |      
+     |____|____|_|  |_|___/\___|_|  \_/|_|_||_\__, |___/_|_|_|_/___(_)__/       
+                                              |___/                             
+────────────────────────────────────────────────────────────────────────────────
+                              Input configuration                               
+
+  • Cluster config             : experiments/2026-10-11-q8-sim-validation/configs/pp1_single_gpu.json
+  • Run ID                     : q8-pp1_single_gpu_in4096_c8
+  • ASTRA-Sim inputs root      : /tmp/astra_runs/q8_pp1_single_gpu_in4096_c8
+  • Dataset                    : experiments/2026-10-11-q8-sim-validation/workloads/pp_in4096_c8.jsonl
+  • Max num seqs               : 8
+  • Max batched tokens         : 8192
+  • Block size (tokens)        : 16
+  • Request routing            : LOAD
+  • Expert routing             : BALANCED
+  • Prefix caching             : DISABLED
+  • Chunked prefill            : ENABLED
+  • Prefix caching scheme      : xPU-Only
+  • Centralized prefix caching : DISABLED
+  • Offload attention to PIM   : DISABLED
+  • Sub-batch interleaving     : DISABLED
+  • Prioritize prefill         : DISABLED
+  • Network backend            : analytical
+  • Log interval (s)           : 1.0
+  • Log level                  : WARNING
+────────────────────────────────────────────────────────────────────────────────
+▶ Starting simulation...
+
+[04:56:09.786] [TraceGenerator] WARNING  max-num-batched-tokens=8192 exceeds profiled 2048 for RTX4090/meta-llama/Llama-3.1-8B/bf16; attention/dense lookups will extrapolate
+[1.0s] Avg prompt throughput: 16382.0 tokens/s, Avg generation throughput: 5.0 tokens/s
+        ├─Running Instance[0]: 6 reqs, Waiting: 2 reqs, Total # 1 NPUs, Each NPU Memory Usage 18394.51 MB (74.847 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[2.0s] Avg prompt throughput: 8189.0 tokens/s, Avg generation throughput: 5.0 tokens/s
+        ├─Running Instance[0]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19422.51 MB (79.030 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[3.0s] Avg prompt throughput: 8187.0 tokens/s, Avg generation throughput: 7.0 tokens/s
+        ├─Running Instance[0]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19426.51 MB (79.047 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[4.0s] Avg prompt throughput: 10.0 tokens/s, Avg generation throughput: 192.0 tokens/s
+        ├─Running Instance[0]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19444.51 MB (79.120 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[5.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 360.0 tokens/s
+        ├─Running Instance[0]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19492.51 MB (79.315 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[6.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 360.0 tokens/s
+        ├─Running Instance[0]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19540.51 MB (79.511 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+────────────────────────────────────────────────────────────────────────────────
+▶ Exiting simulation...
+
+Checking Non-Exited Systems ...
+All Request Has Been Exited
+────────────────────────────────────────────────────────────────────────────────
+▶ Simulation results...
+
+Total simulation time: 0h 0m 5.093s
+────────────────────────────── Throughput Results ──────────────────────────────
+Total requests:                                                     8
+Total clocks (ns):                                                  6320090057
+Total latency (s):                                                  6.320
+Total input tokens:                                                 32768
+Total generated tokens:                                             1024
+Request throughput (req/s):                                         1.27
+Average prompt throughput (tok/s):                                  5184.74
+Average generation throughput (tok/s):                              162.02
+Total token throughput (tok/s):                                     5346.76
+Throughput per 1.0 sec ([prompt_throughput], [gen_throughput]): [(16382.0, 5.0), (8189.0, 5.0), (8187.0, 7.0), (10.0, 192.0), (0.0, 360.0), (0.0, 360.0)]
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [0] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     2371.48
+Median TTFT (ms):                                                   2576.37
+P99 TTFT (ms):                                                      3510.78
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     30.78
+Median TPOT (ms):                                                   29.19
+P99 TPOT (ms):                                                      42.59
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     30.78
+Median ITL (ms) :                                                   22.19
+P99 ITL (ms) :                                                      26.72
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+No End-to-End data available
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+No Queueing data available
+─────────────────────────────── Prefill Service ────────────────────────────────
+No Prefill data available
+────────────────────────────── Decode After TTFT ───────────────────────────────
+No Decode data available
+────────────────────────────────────────────────────────────────────────────────
+Saving each request's information to output file: experiments/2026-10-11-q8-sim-validation/results/sim/pp/pp1_single_gpu_in4096_c8.csv
+[04:56:14.104] [Main] WARNING  Skipping ASTRA-Sim inputs cleanup because inputs_root is outside /app/LLMServingSim/astra-sim/inputs/runs: /tmp/astra_runs/q8_pp1_single_gpu_in4096_c8

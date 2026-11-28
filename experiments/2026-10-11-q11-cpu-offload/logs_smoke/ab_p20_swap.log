@@ -1,0 +1,513 @@
+─────────────────────────────── LLMServingSim2.0 ───────────────────────────────
+  A Unified Simulator for Heterogeneous Hardware and Serving Techniques in LLM  
+────────────────────────────────────────────────────────────────────────────────
+      _    _    __  __ ___              _           ___ _       ___   __        
+     | |  | |  |  \/  / __| ___ _ ___ _(_)_ _  __ _/ __(_)_ __ |_  ) /  \       
+     | |__| |__| |\/| \__ \/ -_) '_\ V / | ' \/ _` \__ \ | '  \ / / | () |      
+     |____|____|_|  |_|___/\___|_|  \_/|_|_||_\__, |___/_|_|_|_/___(_)__/       
+                                              |___/                             
+────────────────────────────────────────────────────────────────────────────────
+                              Input configuration                               
+
+  • Cluster config             : experiments/2026-10-11-q11-cpu-offload/configs/airan_ran75_c2c450_pp1.json
+  • Run ID                     : q11-smoke-ab_p20_swap
+  • ASTRA-Sim inputs root      : /tmp/astra_runs/q11_smoke_ab_p20_swap
+  • Dataset                    : experiments/2026-08-25-storyline/03_geographical_offload_merit/workloads_ai_70_30/hongo_peak_20x_repeat600_seed1_ai70_30.jsonl
+  • Max num seqs               : 1024
+  • Max batched tokens         : 8192
+  • Block size (tokens)        : 16
+  • Request routing            : NEAREST_KV
+  • Expert routing             : BALANCED
+  • Prefix caching             : ENABLED
+  • Chunked prefill            : ENABLED
+  • Prefix caching scheme      : xPU + CPU
+  • Centralized prefix caching : DISABLED
+  • Offload attention to PIM   : DISABLED
+  • Sub-batch interleaving     : DISABLED
+  • Prioritize prefill         : DISABLED
+  • Network backend            : analytical
+  • Log interval (s)           : 1.0
+  • Log level                  : WARNING
+────────────────────────────────────────────────────────────────────────────────
+▶ Starting simulation...
+
+[06:00:28.397] [TraceGenerator] WARNING  max-num-seqs=1024 exceeds profiled 128 for GH200/meta-llama/Llama-3.1-8B-Instruct/bf16; per-sequence lookups will extrapolate
+[1.0s] Avg prompt throughput: 436472.0 tokens/s, Avg generation throughput: 2466.0 tokens/s
+        ├─Running Instance[0]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23582.51 MB (96.382 % Used), Prefix Cache Hit ratio 49.80 %, (32896 / 66062)
+        ├─Running Instance[1]: 18 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24094.51 MB (98.475 % Used), Prefix Cache Hit ratio 51.73 %, (40304 / 77913)
+        ├─Running Instance[2]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23770.51 MB (97.151 % Used), Prefix Cache Hit ratio 52.70 %, (36864 / 69953)
+        ├─Running Instance[3]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24320.51 MB (99.398 % Used), Prefix Cache Hit ratio 49.80 %, (35840 / 71968)
+        ├─Running Instance[4]: 11 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 20204.51 MB (82.576 % Used), Prefix Cache Hit ratio 49.78 %, (17680 / 35517)
+        ├─Running Instance[5]: 11 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 20906.51 MB (85.445 % Used), Prefix Cache Hit ratio 49.80 %, (21040 / 42247)
+        ├─Running Instance[6]: 9 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 19786.51 MB (80.868 % Used), Prefix Cache Hit ratio 49.78 %, (17600 / 35353)
+        ├─Running Instance[7]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 20032.51 MB (81.873 % Used), Prefix Cache Hit ratio 49.80 %, (18656 / 37459)
+        ├─Node[0]: Total CPU Memory Usage 8279.75 MB, 6.738 % Used 
+        ├─Node[1]: Total CPU Memory Usage 9573.62 MB, 7.791 % Used 
+        ├─Node[2]: Total CPU Memory Usage 8469.25 MB, 6.892 % Used 
+        ├─Node[3]: Total CPU Memory Usage 9019.25 MB, 7.340 % Used 
+        ├─Node[4]: Total CPU Memory Usage 4896.12 MB, 3.984 % Used 
+        ├─Node[5]: Total CPU Memory Usage 5600.50 MB, 4.558 % Used 
+        ├─Node[6]: Total CPU Memory Usage 4477.38 MB, 3.644 % Used 
+        └─Node[7]: Total CPU Memory Usage 4727.88 MB, 3.848 % Used 
+[2.0s] Avg prompt throughput: 127934.0 tokens/s, Avg generation throughput: 12315.0 tokens/s
+        ├─Running Instance[0]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24424.51 MB (99.823 % Used), Prefix Cache Hit ratio 49.78 %, (44896 / 90189)
+        ├─Running Instance[1]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24346.51 MB (99.505 % Used), Prefix Cache Hit ratio 51.37 %, (48784 / 94973)
+        ├─Running Instance[2]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24412.51 MB (99.774 % Used), Prefix Cache Hit ratio 52.21 %, (43824 / 83939)
+        ├─Running Instance[3]: 16 reqs, Waiting: 1 reqs, Total # 1 NPUs, Each NPU Memory Usage 24278.51 MB (99.227 % Used), Prefix Cache Hit ratio 51.84 %, (42784 / 82532)
+        ├─Running Instance[4]: 10 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22004.51 MB (89.933 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 11 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22676.51 MB (92.679 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21648.51 MB (88.478 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 10 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22350.51 MB (91.347 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 11483.38 MB, 9.345 % Used 
+        ├─Node[1]: Total CPU Memory Usage 11727.62 MB, 9.544 % Used 
+        ├─Node[2]: Total CPU Memory Usage 10218.50 MB, 8.316 % Used 
+        ├─Node[3]: Total CPU Memory Usage 10559.25 MB, 8.593 % Used 
+        ├─Node[4]: Total CPU Memory Usage 6701.00 MB, 5.453 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7373.75 MB, 6.001 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6347.38 MB, 5.166 % Used 
+        └─Node[7]: Total CPU Memory Usage 7048.75 MB, 5.736 % Used 
+[3.0s] Avg prompt throughput: 117322.0 tokens/s, Avg generation throughput: 10279.0 tokens/s
+        ├─Running Instance[0]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23944.51 MB (97.862 % Used), Prefix Cache Hit ratio 49.77 %, (58656 / 117848)
+        ├─Running Instance[1]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24406.51 MB (99.750 % Used), Prefix Cache Hit ratio 52.65 %, (65120 / 123694)
+        ├─Running Instance[2]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24044.51 MB (98.270 % Used), Prefix Cache Hit ratio 51.83 %, (51824 / 99986)
+        ├─Running Instance[3]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24432.51 MB (99.856 % Used), Prefix Cache Hit ratio 51.13 %, (65152 / 127427)
+        ├─Running Instance[4]: 6 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22146.51 MB (90.513 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 7 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22832.51 MB (93.317 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 5 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21772.51 MB (88.985 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 5 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22484.51 MB (91.895 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 15438.88 MB, 12.564 % Used 
+        ├─Node[1]: Total CPU Memory Usage 14941.38 MB, 12.159 % Used 
+        ├─Node[2]: Total CPU Memory Usage 12625.25 MB, 10.274 % Used 
+        ├─Node[3]: Total CPU Memory Usage 15905.38 MB, 12.944 % Used 
+        ├─Node[4]: Total CPU Memory Usage 6843.50 MB, 5.569 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7529.50 MB, 6.128 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6471.25 MB, 5.266 % Used 
+        └─Node[7]: Total CPU Memory Usage 7179.12 MB, 5.842 % Used 
+[4.0s] Avg prompt throughput: 77235.0 tokens/s, Avg generation throughput: 9434.0 tokens/s
+        ├─Running Instance[0]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24288.51 MB (99.268 % Used), Prefix Cache Hit ratio 49.78 %, (69760 / 140126)
+        ├─Running Instance[1]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24262.51 MB (99.161 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 17 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24110.51 MB (98.540 % Used), Prefix Cache Hit ratio 51.38 %, (65552 / 127572)
+        ├─Running Instance[3]: 15 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24390.51 MB (99.684 % Used), Prefix Cache Hit ratio 51.00 %, (72384 / 141938)
+        ├─Running Instance[4]: 4 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22248.51 MB (90.930 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 6 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22948.51 MB (93.791 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21844.51 MB (89.279 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22558.51 MB (92.197 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18107.12 MB, 14.736 % Used 
+        ├─Node[1]: Total CPU Memory Usage 16772.88 MB, 13.650 % Used 
+        ├─Node[2]: Total CPU Memory Usage 16051.12 MB, 13.062 % Used 
+        ├─Node[3]: Total CPU Memory Usage 17918.50 MB, 14.582 % Used 
+        ├─Node[4]: Total CPU Memory Usage 6945.88 MB, 5.653 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7644.75 MB, 6.221 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6544.25 MB, 5.326 % Used 
+        └─Node[7]: Total CPU Memory Usage 7253.75 MB, 5.903 % Used 
+[5.0s] Avg prompt throughput: 21457.0 tokens/s, Avg generation throughput: 8435.0 tokens/s
+        ├─Running Instance[0]: 9 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24264.51 MB (99.170 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+        ├─Running Instance[1]: 12 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24250.51 MB (99.112 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 16 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24306.51 MB (99.341 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+        ├─Running Instance[3]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24306.51 MB (99.341 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+        ├─Running Instance[4]: 2 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22304.51 MB (91.159 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23026.51 MB (94.110 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21888.51 MB (89.459 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 2 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22618.51 MB (92.442 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18719.38 MB, 15.234 % Used 
+        ├─Node[1]: Total CPU Memory Usage 16984.38 MB, 13.822 % Used 
+        ├─Node[2]: Total CPU Memory Usage 17825.00 MB, 14.506 % Used 
+        ├─Node[3]: Total CPU Memory Usage 18820.88 MB, 15.316 % Used 
+        ├─Node[4]: Total CPU Memory Usage 7000.62 MB, 5.697 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7722.25 MB, 6.284 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6589.25 MB, 5.362 % Used 
+        └─Node[7]: Total CPU Memory Usage 7312.25 MB, 5.951 % Used 
+[6.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 5647.0 tokens/s
+        ├─Running Instance[0]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24390.51 MB (99.684 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+        ├─Running Instance[1]: 11 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24436.51 MB (99.872 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 11 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24216.51 MB (98.973 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+        ├─Running Instance[3]: 5 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24418.51 MB (99.799 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+        ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22650.51 MB (92.573 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18845.12 MB, 15.336 % Used 
+        ├─Node[1]: Total CPU Memory Usage 17171.88 MB, 13.975 % Used 
+        ├─Node[2]: Total CPU Memory Usage 18043.38 MB, 14.684 % Used 
+        ├─Node[3]: Total CPU Memory Usage 18931.50 MB, 15.406 % Used 
+        ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+        └─Node[7]: Total CPU Memory Usage 7344.50 MB, 5.977 % Used 
+[7.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 3724.0 tokens/s
+        ├─Running Instance[0]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24452.51 MB (99.938 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+        ├─Running Instance[1]: 8 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24352.51 MB (99.529 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 6 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24370.51 MB (99.603 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+        ├─Running Instance[3]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24294.51 MB (99.292 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+        ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18907.38 MB, 15.387 % Used 
+        ├─Node[1]: Total CPU Memory Usage 17340.75 MB, 14.112 % Used 
+        ├─Node[2]: Total CPU Memory Usage 18198.75 MB, 14.810 % Used 
+        ├─Node[3]: Total CPU Memory Usage 19009.38 MB, 15.470 % Used 
+        ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+        └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+[8.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 2068.0 tokens/s
+        ├─Running Instance[0]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24272.51 MB (99.202 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+        ├─Running Instance[1]: 3 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24458.51 MB (99.962 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 2 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24446.51 MB (99.913 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+        ├─Running Instance[3]: 2 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24342.51 MB (99.488 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+        ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18938.50 MB, 15.412 % Used 
+        ├─Node[1]: Total CPU Memory Usage 17443.88 MB, 14.196 % Used 
+        ├─Node[2]: Total CPU Memory Usage 18275.75 MB, 14.873 % Used 
+        ├─Node[3]: Total CPU Memory Usage 19056.62 MB, 15.508 % Used 
+        ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+        └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+[9.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 401.0 tokens/s
+        ├─Running Instance[0]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24274.51 MB (99.210 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+        ├─Running Instance[1]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24250.51 MB (99.112 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+        ├─Running Instance[2]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24204.51 MB (98.924 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+        ├─Running Instance[3]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24344.51 MB (99.496 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+        ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+        ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+        ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+        ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+        ├─Node[0]: Total CPU Memory Usage 18939.75 MB, 15.413 % Used 
+        ├─Node[1]: Total CPU Memory Usage 17465.25 MB, 14.213 % Used 
+        ├─Node[2]: Total CPU Memory Usage 18300.25 MB, 14.893 % Used 
+        ├─Node[3]: Total CPU Memory Usage 19059.62 MB, 15.511 % Used 
+        ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+        ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+        ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+        └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+[10.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 177.0 tokens/s
+         ├─Running Instance[0]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24274.51 MB (99.210 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+         ├─Running Instance[1]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24250.51 MB (99.112 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+         ├─Running Instance[2]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24226.51 MB (99.014 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+         ├─Running Instance[3]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24344.51 MB (99.496 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+         ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+         ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+         ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+         ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+         ├─Node[0]: Total CPU Memory Usage 18939.75 MB, 15.413 % Used 
+         ├─Node[1]: Total CPU Memory Usage 17465.25 MB, 14.213 % Used 
+         ├─Node[2]: Total CPU Memory Usage 18322.38 MB, 14.911 % Used 
+         ├─Node[3]: Total CPU Memory Usage 19059.62 MB, 15.511 % Used 
+         ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+         ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+         ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+         └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+[11.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 178.0 tokens/s
+         ├─Running Instance[0]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24274.51 MB (99.210 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+         ├─Running Instance[1]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24250.51 MB (99.112 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+         ├─Running Instance[2]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24248.51 MB (99.104 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+         ├─Running Instance[3]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24344.51 MB (99.496 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+         ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+         ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+         ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+         ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+         ├─Node[0]: Total CPU Memory Usage 18939.75 MB, 15.413 % Used 
+         ├─Node[1]: Total CPU Memory Usage 17465.25 MB, 14.213 % Used 
+         ├─Node[2]: Total CPU Memory Usage 18344.62 MB, 14.929 % Used 
+         ├─Node[3]: Total CPU Memory Usage 19059.62 MB, 15.511 % Used 
+         ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+         ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+         ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+         └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+[12.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 177.0 tokens/s
+         ├─Running Instance[0]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24274.51 MB (99.210 % Used), Prefix Cache Hit ratio 49.78 %, (71408 / 143449)
+         ├─Running Instance[1]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24250.51 MB (99.112 % Used), Prefix Cache Hit ratio 52.37 %, (71520 / 136554)
+         ├─Running Instance[2]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24270.51 MB (99.194 % Used), Prefix Cache Hit ratio 51.24 %, (71712 / 139941)
+         ├─Running Instance[3]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 24344.51 MB (99.496 % Used), Prefix Cache Hit ratio 50.96 %, (75264 / 147703)
+         ├─Running Instance[4]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22326.51 MB (91.249 % Used), Prefix Cache Hit ratio 49.80 %, (25760 / 51729)
+         ├─Running Instance[5]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 23028.51 MB (94.118 % Used), Prefix Cache Hit ratio 49.81 %, (28480 / 57178)
+         ├─Running Instance[6]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 21894.51 MB (89.483 % Used), Prefix Cache Hit ratio 49.78 %, (24432 / 49082)
+         ├─Running Instance[7]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 22652.51 MB (92.581 % Used), Prefix Cache Hit ratio 49.82 %, (27296 / 54784)
+         ├─Node[0]: Total CPU Memory Usage 18939.75 MB, 15.413 % Used 
+         ├─Node[1]: Total CPU Memory Usage 17465.25 MB, 14.213 % Used 
+         ├─Node[2]: Total CPU Memory Usage 18366.75 MB, 14.947 % Used 
+         ├─Node[3]: Total CPU Memory Usage 19059.62 MB, 15.511 % Used 
+         ├─Node[4]: Total CPU Memory Usage 7023.62 MB, 5.716 % Used 
+         ├─Node[5]: Total CPU Memory Usage 7725.25 MB, 6.287 % Used 
+         ├─Node[6]: Total CPU Memory Usage 6594.62 MB, 5.367 % Used 
+         └─Node[7]: Total CPU Memory Usage 7345.62 MB, 5.978 % Used 
+────────────────────────────────────────────────────────────────────────────────
+▶ Exiting simulation...
+
+Checking Non-Exited Systems ...
+All Request Has Been Exited
+────────────────────────────────────────────────────────────────────────────────
+▶ Simulation results...
+
+Total simulation time: 0h 8m 27.347s
+────────────────────────────── Throughput Results ──────────────────────────────
+Total requests:                                                     200
+Total clocks (ns):                                                  12504562458
+Total latency (s):                                                  12.505
+Total input tokens:                                                 780420
+Total generated tokens:                                             55390
+Request throughput (req/s):                                         15.99
+Average prompt throughput (tok/s):                                  62410.82
+Average generation throughput (tok/s):                              4429.58
+Total token throughput (tok/s):                                     66840.40
+Throughput per 1.0 sec ([prompt_throughput], [gen_throughput]): [(436472.0, 2466.0), (127934.0, 12315.0), (117322.0, 10279.0), (77235.0, 9434.0), (21457.0, 8435.0), (0.0, 5647.0), (0.0, 3724.0), (0.0, 2068.0), (0.0, 401.0), (0.0, 177.0), (0.0, 178.0), (0.0, 177.0)]
+────────────────────────────────────────────────────────────────────────────────
+──────────────────────────── Prefix Caching Results ────────────────────────────
+Total requested prompt tokens:                                      780420
+NPU prefix hit prompt tokens:                                       395872
+NPU prefix hit ratio (%):                                           50.73
+CPU prefix hit prompt tokens:                                       22
+CPU prefix hit ratio (%):                                           0.00
+Total prefix hit ratio (%):                                         50.73
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [0] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     1071.24
+Median TTFT (ms):                                                   1057.25
+P99 TTFT (ms):                                                      2889.11
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     10.82
+Median TPOT (ms):                                                   10.48
+P99 TPOT (ms):                                                      21.84
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     9.77
+Median ITL (ms) :                                                   8.02
+P99 ITL (ms) :                                                      64.65
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     1072.56
+Median E2E-TTFT (ms):                                                   1058.45
+P99 E2E-TTFT (ms):                                                      2890.20
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     947.10
+Median QUEUE-TTFT (ms):                                                   940.16
+P99 QUEUE-TTFT (ms):                                                      2849.68
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     124.13
+Median PREFILL (ms)  :                                                   64.84
+P99 PREFILL (ms)  :                                                      450.49
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2192.97
+Median DECODE (ms) :                                                   1781.04
+P99 DECODE (ms) :                                                      6870.37
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [1] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     702.29
+Median TTFT (ms):                                                   263.61
+P99 TTFT (ms):                                                      2662.87
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     16.64
+Median TPOT (ms):                                                   9.82
+P99 TPOT (ms):                                                      109.08
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     9.11
+Median ITL (ms) :                                                   7.86
+P99 ITL (ms) :                                                      44.96
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     703.55
+Median E2E-TTFT (ms):                                                   264.70
+P99 E2E-TTFT (ms):                                                      2664.81
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     622.35
+Median QUEUE-TTFT (ms):                                                   115.12
+P99 QUEUE-TTFT (ms):                                                      2592.19
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     79.94
+Median PREFILL (ms)  :                                                   45.25
+P99 PREFILL (ms)  :                                                      204.98
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2758.47
+Median DECODE (ms) :                                                   2324.59
+P99 DECODE (ms) :                                                      6202.88
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [2] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     1243.49
+Median TTFT (ms):                                                   472.64
+P99 TTFT (ms):                                                      3476.88
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     14.18
+Median TPOT (ms):                                                   9.37
+P99 TPOT (ms):                                                      87.07
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     9.01
+Median ITL (ms) :                                                   8.00
+P99 ITL (ms) :                                                      51.16
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     1244.78
+Median E2E-TTFT (ms):                                                   474.21
+P99 E2E-TTFT (ms):                                                      3478.19
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     1131.73
+Median QUEUE-TTFT (ms):                                                   397.95
+P99 QUEUE-TTFT (ms):                                                      3430.10
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     111.76
+Median PREFILL (ms)  :                                                   63.61
+P99 PREFILL (ms)  :                                                      391.86
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2791.47
+Median DECODE (ms) :                                                   2680.77
+P99 DECODE (ms) :                                                      10084.30
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [3] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     948.20
+Median TTFT (ms):                                                   392.19
+P99 TTFT (ms):                                                      3103.75
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     11.12
+Median TPOT (ms):                                                   10.42
+P99 TPOT (ms):                                                      32.69
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     9.75
+Median ITL (ms) :                                                   8.07
+P99 ITL (ms) :                                                      63.87
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     949.56
+Median E2E-TTFT (ms):                                                   393.67
+P99 E2E-TTFT (ms):                                                      3105.63
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     860.83
+Median QUEUE-TTFT (ms):                                                   314.86
+P99 QUEUE-TTFT (ms):                                                      3036.44
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     87.37
+Median PREFILL (ms)  :                                                   60.96
+P99 PREFILL (ms)  :                                                      259.67
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2249.48
+Median DECODE (ms) :                                                   1955.30
+P99 DECODE (ms) :                                                      6056.22
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [4] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     45.64
+Median TTFT (ms):                                                   42.92
+P99 TTFT (ms):                                                      75.33
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     7.95
+Median TPOT (ms):                                                   7.68
+P99 TPOT (ms):                                                      10.82
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     7.32
+Median ITL (ms) :                                                   6.54
+P99 ITL (ms) :                                                      40.33
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     46.87
+Median E2E-TTFT (ms):                                                   44.14
+P99 E2E-TTFT (ms):                                                      77.30
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     3.41
+Median QUEUE-TTFT (ms):                                                   2.31
+P99 QUEUE-TTFT (ms):                                                      18.44
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     42.23
+Median PREFILL (ms)  :                                                   39.82
+P99 PREFILL (ms)  :                                                      73.56
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2332.99
+Median DECODE (ms) :                                                   2184.51
+P99 DECODE (ms) :                                                      4991.04
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [5] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     48.73
+Median TTFT (ms):                                                   45.20
+P99 TTFT (ms):                                                      71.39
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     8.40
+Median TPOT (ms):                                                   8.03
+P99 TPOT (ms):                                                      11.27
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     7.70
+Median ITL (ms) :                                                   6.86
+P99 ITL (ms) :                                                      43.70
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     50.09
+Median E2E-TTFT (ms):                                                   46.46
+P99 E2E-TTFT (ms):                                                      73.34
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     2.44
+Median QUEUE-TTFT (ms):                                                   1.92
+P99 QUEUE-TTFT (ms):                                                      6.23
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     46.29
+Median PREFILL (ms)  :                                                   43.86
+P99 PREFILL (ms)  :                                                      67.42
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2544.82
+Median DECODE (ms) :                                                   2404.85
+P99 DECODE (ms) :                                                      4631.35
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [6] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     42.69
+Median TTFT (ms):                                                   42.18
+P99 TTFT (ms):                                                      56.42
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     8.10
+Median TPOT (ms):                                                   7.30
+P99 TPOT (ms):                                                      12.78
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     7.18
+Median ITL (ms) :                                                   6.46
+P99 ITL (ms) :                                                      39.78
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     43.86
+Median E2E-TTFT (ms):                                                   43.36
+P99 E2E-TTFT (ms):                                                      57.90
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     2.79
+Median QUEUE-TTFT (ms):                                                   2.39
+P99 QUEUE-TTFT (ms):                                                      5.39
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     39.90
+Median PREFILL (ms)  :                                                   38.99
+P99 PREFILL (ms)  :                                                      51.03
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     1884.65
+Median DECODE (ms) :                                                   1415.26
+P99 DECODE (ms) :                                                      4994.81
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [7] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     49.64
+Median TTFT (ms):                                                   47.59
+P99 TTFT (ms):                                                      65.36
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     8.34
+Median TPOT (ms):                                                   7.62
+P99 TPOT (ms):                                                      13.83
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     7.32
+Median ITL (ms) :                                                   6.52
+P99 ITL (ms) :                                                      43.52
+─────────────────────────────── End-to-End TTFT ────────────────────────────────
+Mean E2E-TTFT (ms):                                                     50.94
+Median E2E-TTFT (ms):                                                   48.90
+P99 E2E-TTFT (ms):                                                      67.04
+───────────────────────────── Queueing Before TTFT ─────────────────────────────
+Mean QUEUE-TTFT (ms):                                                     5.26
+Median QUEUE-TTFT (ms):                                                   3.51
+P99 QUEUE-TTFT (ms):                                                      19.14
+─────────────────────────────── Prefill Service ────────────────────────────────
+Mean PREFILL (ms)  :                                                     44.39
+Median PREFILL (ms)  :                                                   41.97
+P99 PREFILL (ms)  :                                                      62.15
+────────────────────────────── Decode After TTFT ───────────────────────────────
+Mean DECODE (ms) :                                                     2082.20
+Median DECODE (ms) :                                                   1482.20
+P99 DECODE (ms) :                                                      5096.82
+────────────────────────────────────────────────────────────────────────────────
+Saving each request's information to output file: /app/LLMServingSim/experiments/2026-10-11-q11-cpu-offload/results_smoke/ab_p20_swap/requests.csv
+Saving KV offload summary to: /app/LLMServingSim/experiments/2026-10-11-q11-cpu-offload/results_smoke/ab_p20_swap/kv_offload.json
+Saving per-user geographic aggregates to: /app/LLMServingSim/experiments/2026-10-11-q11-cpu-offload/results_smoke/ab_p20_swap/users.csv
+Saving per-GPU geographic aggregates to: /app/LLMServingSim/experiments/2026-10-11-q11-cpu-offload/results_smoke/ab_p20_swap/gpus.csv
+Saving geographic run metadata to: /app/LLMServingSim/experiments/2026-10-11-q11-cpu-offload/results_smoke/ab_p20_swap/metadata.json
+[06:08:53.899] [Main] WARNING  Skipping ASTRA-Sim inputs cleanup because inputs_root is outside /app/LLMServingSim/astra-sim/inputs/runs: /tmp/astra_runs/q11_smoke_ab_p20_swap
