@@ -1,0 +1,56 @@
+#!/bin/bash
+#PBS -N gh200-kvfp8-smoke
+#PBS -q debug-g
+#PBS -W group_list=gj26
+#PBS -l select=1
+#PBS -l walltime=00:30:00
+#PBS -j oe
+
+set -euo pipefail
+
+# Singularityを利用可能にする
+module load singularity
+unset CC CXX
+
+export SINGULARITYENV_CC=/usr/bin/gcc
+export SINGULARITYENV_CXX=/usr/bin/g++
+
+cd /work/gj26/b20122/llmservingsim-gh200/LLMServingSim
+
+echo "========================================"
+echo "Job start"
+date
+hostname
+echo "PBS_JOBID=${PBS_JOBID}"
+echo "========================================"
+
+echo "=== Environment ==="
+module list
+which singularity
+singularity --version
+
+echo "=== GPU ==="
+nvidia-smi
+
+echo "=== Profiling start ==="
+date
+
+singularity exec --nv /work/gj26/share/sif/vllm_v0.26.0.sif \
+  python3 -m profiler profile meta-llama/Llama-3.1-8B-Instruct \
+  --hardware GH200 \
+  --tp 1 \
+  --variant bf16-kvfp8-smoke \
+  --dtype bfloat16 \
+  --kv-cache-dtype fp8 \
+  --max-num-batched-tokens 128 \
+  --max-num-seqs 8 \
+  --attention-max-kv 512 \
+  --attention-chunk-factor 2.0 \
+  --attention-kv-factor 2.0 \
+  --measurement-iterations 1 \
+  --skip-skew
+
+echo "========================================"
+echo "Job finished successfully"
+date
+echo "========================================"
