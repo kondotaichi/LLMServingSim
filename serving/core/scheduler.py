@@ -20,11 +20,14 @@ class Scheduler:
                  num_npus, tp_size, pp_size, npu_mem, cpu_mem,
                  start_npu, pd_type, fp, block_size, req_num,
                  prioritize_prefill, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, enable_chunked_prefill=False,
-                 long_prefill_token_threshold=0, cxl_mem=0, ep_size=1, kv_cache_dtype='auto'):
+                 long_prefill_token_threshold=0, cxl_mem=0, ep_size=1,
+                 kv_cache_dtype='auto', site=None,
+                 physical_kv_accounting=False, cpu_prefix_tier=False, cpu_kv_swap=False):
         self.model = model
         self.config = get_config(model)
         self.node_id = node_id
         self.instance_id = instance_id
+        self.site = site
         self.max_num_seqs = max_num_seqs
         self.max_num_batched_tokens = min(max_num_batched_tokens, self.config['max_position_embeddings'])
         self.long_prefill_token_threshold = long_prefill_token_threshold
@@ -39,6 +42,31 @@ class Scheduler:
         self.enable_chunked_prefill = enable_chunked_prefill
         self.prefix_storage = prefix_storage
         self.prioritize_prefill = prioritize_prefill
+        # physical_kv_accounting charges only bytes that really cross
+        # NVLink-C2C: dropping a GPU prefix-cache entry is free, a preempted
+        # request either keeps its KV resident (deferred) or is swapped to
+        # Grace memory (cpu_kv_swap), and CPU prefix-tier hits are loaded once.
+        self.physical_kv_accounting = physical_kv_accounting
+        self.cpu_prefix_tier = cpu_prefix_tier
+        self.cpu_kv_swap = cpu_kv_swap
+        self.kv_offload_stats = {
+            "preemptions": 0,
+            "swap_outs": 0,
+            "swap_ins": 0,
+            "swap_fallbacks": 0,
+            "recompute_preemptions": 0,
+            "recomputed_tokens": 0,
+            "swap_out_bytes": 0,
+            "swap_in_bytes": 0,
+            "prefix_load_bytes": 0,
+            "prefix_store_bytes": 0,
+            "h2d_transfers": 0,
+            "d2h_blocking_transfers": 0,
+            "d2h_async_transfers": 0,
+            "cpu_hit_tokens": 0,
+            "gpu_hit_tokens": 0,
+            "prefill_requested_tokens": 0,
+        }
         # lists are sorted in arrival time manner
         self.request = []
         self.inflight = []
@@ -50,12 +78,31 @@ class Scheduler:
         self.batch_busy_intervals_ns = []
 
         # memory model
-        self.memory = MemoryModel(model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem, ep_size=ep_size, pp_size=pp_size, kv_cache_dtype=kv_cache_dtype)
+        self.memory = MemoryModel(model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem, ep_size=ep_size, pp_size=pp_size, kv_cache_dtype=kv_cache_dtype, physical_kv_accounting=physical_kv_accounting, cpu_prefix_tier=cpu_prefix_tier)
 
         # logger
         self.logger = get_logger(self.__class__, node_id=node_id, instance_id=instance_id)
     
  
+    def _rollback_prefix_credit(self, req):
+        """Undo a prefix-hit credit for a request that did not enter a batch.
+
+        Without this, num_computed_tokens keeps the hit while the cache nodes
+        are unlocked, so a later batch would skip both the recompute and the
+        CPU->GPU load for tokens that may already be evicted. A full-input hit
+        is admitted as a one-token decode in the current step; otherwise its
+        speculative credit must be rolled back as well.
+        """
+        if req.recompute_prefix_credit_pending:
+            req.num_computed_tokens = 0
+            req.recompute_prefix_credit_pending = False
+            req.npu_last_node = None
+        if self.physical_kv_accounting and req.prefix_credit_pending and req.is_init:
+            req.num_computed_tokens = 0
+            req.prefix_credit_pending = False
+            req.pending_cpu_load_tokens = 0
+            req.gpu_prefix_hit_tokens = 0
+
     def schedule(self, current, sys, batch_id=-1):
         if self.enable_prefix_caching:
             return self.schedule_with_prefix(current, sys, batch_id)
@@ -68,6 +115,21 @@ class Scheduler:
             if req.evict:
                 load_size += self.memory.get_evict_kv(req)
         return load_size
+
+    def _prefix_fit_length(self, requests, scheduled_tokens):
+        """Find the largest fitting batch prefix with one KV demand pass."""
+        usable = self.memory.avail_size(Device.NPU) + self.memory.evictable_size(Device.NPU)
+        if self.memory._active_transfer_key is not None:
+            usable += self.memory._pending_d2h_gpu_bytes[
+                self.memory._active_transfer_key]
+        needed = 0
+        count = 0
+        for req in requests:
+            needed += self.memory.prefix_reservation_bytes(req, scheduled_tokens[req.id])
+            if needed > usable:
+                break
+            count += 1
+        return count
 
     def _capture_first_schedule_state(self, req, current, batch_req, scheduled_tokens):
         if req.first_schedule_time_ns != -1:
@@ -128,7 +190,8 @@ class Scheduler:
             # decode requests (never gated).
             batch_req = [
                 req for req in batch_req
-                if not (req.is_prefill() and current < req.kv_ready_time_ns)
+                if req.swap_state != 'swapping_out'
+                and not (req.is_prefill() and current < req.kv_ready_time_ns)
             ]
 
             # max_num_seqs limits total running requests (vLLM behavior)
@@ -404,7 +467,8 @@ class Scheduler:
             # --enable-scheduler-hide-kv-migration is set.
             batch_req = [
                 req for req in batch_req
-                if not (req.is_prefill() and current < req.kv_ready_time_ns)
+                if req.swap_state != 'swapping_out'
+                and not (req.is_prefill() and current < req.kv_ready_time_ns)
             ]
 
             # max_num_seqs limits total running requests (vLLM behavior)
@@ -471,8 +535,20 @@ class Scheduler:
                         # Calculate remaining tokens without considering prefix cache
                         # because it is already considered in "self.memory.prefix_match(req)" -> req.num_computed_tokens
                         if req.num_computed_tokens == 0:
-                            self.memory.prefix_match(req)
-                        remaining = req.original_input - req.num_computed_tokens
+                            if req.recompute_target_tokens:
+                                self.memory.match_recompute_prefix(req)
+                            else:
+                                self.memory.prefix_match(req)
+                        target = req.recompute_target_tokens or req.original_input
+                        remaining = target - req.num_computed_tokens
+                        if remaining <= 0:
+                            if req.recompute_target_tokens and req.ttft == -1:
+                                req.prefix_cache_hit = req.original_input
+                            req.recompute_target_tokens = 0
+                            new_batch_req.append(req)
+                            scheduled_tokens[req.id] = 1
+                            token_budget -= 1
+                            continue
                         # Per-request cap: long_prefill_token_threshold
                         if 0 < threshold < remaining:
                             remaining = threshold
@@ -485,18 +561,32 @@ class Scheduler:
                         scheduled_tokens[req.id] = chunk
                         token_budget -= chunk
 
+                if self.physical_kv_accounting:
+                    kept = {req.id for req in new_batch_req}
+                    for req in batch_req:
+                        if req.id not in kept:
+                            self._rollback_prefix_credit(req)
                 batch_req = new_batch_req
                 batch_len = len(batch_req)
+                gen_req = [req for req in batch_req if not req.is_prefill()]
             else:
                 # Non-chunked: compute scheduled tokens for each request
                 total_len = 0
                 for req in batch_req:
                     if req.is_prefill():
                         if req.num_computed_tokens == 0:
-                            self.memory.prefix_match(req)
+                            if req.recompute_target_tokens:
+                                self.memory.match_recompute_prefix(req)
+                            else:
+                                self.memory.prefix_match(req)
                         # Consider prefix cache hit for non-chunked prefill
                         prefix_hit = req.prefix_cache_hit
-                        tokens_to_compute = max(req.original_input - prefix_hit, 1)
+                        target = req.recompute_target_tokens or req.original_input
+                        tokens_to_compute = max(target - req.num_computed_tokens, 1)
+                        if target <= req.num_computed_tokens:
+                            if req.recompute_target_tokens and req.ttft == -1:
+                                req.prefix_cache_hit = req.original_input
+                            req.recompute_target_tokens = 0
                         scheduled_tokens[req.id] = tokens_to_compute
                         req.chunk_len = tokens_to_compute  # Set chunk_len for add_done()
                         total_len += tokens_to_compute
@@ -515,7 +605,7 @@ class Scheduler:
             newly_locked = set()
             for req in batch_req:
                 # if req.is_prefill() and req.num_computed_tokens == 0:
-                if req.is_prefill() and req.npu_last_node is not None and not req._prefix_locked:
+                if req.npu_last_node is not None and not req._prefix_locked:
                     self.memory.lock_prefix(req, Device.NPU)
                     req._prefix_locked = True
                     newly_locked.add(req.id)
@@ -524,75 +614,104 @@ class Scheduler:
             kv_size = 0
             evict_size = 0
             temp_len = batch_len
-            total_useable_size = self.memory.avail_size(Device.NPU) + self.memory.evictable_size(Device.NPU)
-            
-            for i in range(batch_len, -1, -1):
-                kv_size = self.memory.get_block_kv(batch_req, i, scheduled_tokens)
-                if total_useable_size >= kv_size:
-                    temp_len = i
-                    break
+            temp_len = self._prefix_fit_length(batch_req, scheduled_tokens)
             
             # ============ STEP 3: Eviction if needed ============
             evicted_req = []
+            swap_out_size = 0  # per-rank GPU->CPU bytes for swapped-out requests
+            swap_out_reqs = []
+            swap_in_reqs = []
+            transfer_key = None
+            recompute_victims = 0
             while temp_len == 0:
                 # print("eviction occurs!!")
                 if len(gen_req) == 0:
                     # print("gen_req length == 0 (No decode) => return None (No Batch)")
                     # No request to evict but no memory - rollback prefix cache lock
                     for req in batch_req:
-                        if req.is_prefill() and req._prefix_locked:
+                        if req.id in newly_locked and req._prefix_locked:
                             
                             self.memory.unlock_prefix(req, Device.NPU)
                             self.memory.erase_prefix_info(req)
                             req._prefix_locked = False
+                    for req in batch_req:
+                        self._rollback_prefix_credit(req)
+                    if not self.inflight and recompute_victims == 0:
+                        raise RuntimeError(
+                            "KV admission cannot make progress: no decode victim or "
+                            "inflight batch can release enough GPU memory for the "
+                            "next prefill chunk"
+                        )
                     return None
                 
-                # Check already evicted request
-                if gen_req[-1].evict:
-                    gen_req = gen_req[:-1]
-                    continue
-                
-                # Evict the last decode request
-                # (DEPRECATED) self.memory.unlock_prefix(gen_req[-1], Device.NPU)
-                # (DEPRECATED) self.memory.erase_prefix_info(gen_req[-1])
-                if gen_req[-1].is_prefill() and getattr(gen_req[-1], '_prefix_locked', False):
-                    self.memory.unlock_prefix(gen_req[-1], Device.NPU)
-                    # self.memory.erase_prefix_info(gen_req[-1])
-                    gen_req[-1]._prefix_locked = False
-                
-                current_usable_size = self.memory.avail_size(Device.NPU) + self.memory.evictable_size(Device.NPU)
-                
-                gen_req[-1].evict = True
-                evicted_req.append(gen_req[-1])
-                self.logger.info("Eviction of the request #%d", gen_req[-1].id)
-                gen_req = gen_req[:-1]
-                
-                if len(gen_req) < batch_len:
-                    batch_len = len(gen_req)
-                
-                # Check if can batch now
-                for i in range(batch_len, -1, -1):
-                    kv_size = self.memory.get_block_kv(batch_req, i, scheduled_tokens)
-                    if current_usable_size >= kv_size:
-                        temp_len = i
-                        break
+                victim = gen_req.pop()
+                batch_req.remove(victim)
+                scheduled_tokens.pop(victim.id, None)
+                if self.physical_kv_accounting and self.cpu_kv_swap:
+                    transfer_key = self.memory.begin_transfer_staging()
+                    swapped_bytes = self.memory.swap_out(victim)
+                    if not swapped_bytes and not swap_out_size:
+                        self.memory.end_transfer_staging()
+                        transfer_key = None
+                else:
+                    swapped_bytes = 0
+                reclaimed = 0
+                if swapped_bytes > 0:
+                    victim.swap_state = 'swapping_out'
+                    victim.evict = True
+                    swap_out_reqs.append(victim)
+                    victim.swap_out_count += 1
+                    victim.swap_out_bytes += swapped_bytes * self.num_npus
+                    swap_out_size += swapped_bytes
+                    self.kv_offload_stats["swap_outs"] += 1
+                    self.kv_offload_stats["swap_out_bytes"] += swapped_bytes * self.num_npus
+                else:
+                    if self.physical_kv_accounting and self.cpu_kv_swap:
+                        self.kv_offload_stats["swap_fallbacks"] += 1
+                    was_locked = victim._prefix_locked
+                    reclaimed = self.memory.release_for_recompute(victim)
+                    if reclaimed > 0 or (was_locked and not victim._prefix_locked):
+                        victim.recompute_target_tokens = victim.num_computed_tokens
+                        victim.num_computed_tokens = 0
+                        victim.npu_cache_hit = 0
+                        victim.storage_cache_hit = 0
+                        victim.prefix_credit_pending = False
+                        victim.pending_cpu_load_tokens = 0
+                        victim.recompute_count += 1
+                        self.kv_offload_stats["recompute_preemptions"] += 1
+                        recompute_victims += 1
+                    victim.swap_state = None
+                    victim.evict = False
+
+                if swapped_bytes > 0 or reclaimed > 0 or victim.recompute_target_tokens:
+                    victim.preempt_count += 1
+                    self.kv_offload_stats["preemptions"] += 1
+                self.logger.info("Preemption of the request #%d", victim.id)
+                batch_len = len(batch_req)
+                temp_len = self._prefix_fit_length(batch_req, scheduled_tokens)
 
             # Unlock prefix for requests that didn't make it into the batch
             for req in batch_req[temp_len:]:
-                if req.is_prefill() and req._prefix_locked:
+                if req.id in newly_locked and req._prefix_locked:
                     self.memory.unlock_prefix(req, Device.NPU)
                     self.memory.erase_prefix_info(req)
                     req._prefix_locked = False
+                self._rollback_prefix_credit(req)
 
             batch_len = temp_len
             batch_req = batch_req[:batch_len]
             
             # Recompute kv_size for final batch
-            kv_size = self.memory.get_block_kv(batch_req, batch_len, scheduled_tokens)
-            evict_size = (kv_size - self.memory.avail_size(Device.NPU)) if kv_size > self.memory.avail_size(Device.NPU) else 0
+            kv_size = sum(self.memory.prefix_reservation_bytes(
+                req, scheduled_tokens[req.id]) for req in batch_req)
+            transfer_credit = (self.memory._pending_d2h_gpu_bytes.get(transfer_key, 0)
+                               if transfer_key is not None else 0)
+            evict_size = max(0, kv_size - self.memory.avail_size(Device.NPU) - transfer_credit)
             
             if evict_size > 0:
                 self.memory.evict_prefix_cache(evict_size, Device.NPU)
+
+            kv_size = self.memory.reserve_prefix_batch(batch_req, scheduled_tokens)
 
             # ============ STEP 4: Allocate memory & handle evicted requests ============
             evict_load_size = 0
@@ -600,11 +719,41 @@ class Scheduler:
             
             for req in batch_req:
                 self._capture_first_schedule_state(req, current, batch_req, scheduled_tokens)
+                req.recompute_prefix_credit_pending = False
                 # Remove from request queue
                 for i, req_ in enumerate(self.request):
                     if req_.id == req.id:
                         del self.request[i]
                         break
+
+                if self.physical_kv_accounting:
+                    if req.prefix_credit_pending:
+                        self.kv_offload_stats["prefill_requested_tokens"] += req.original_input
+                        self.kv_offload_stats["gpu_hit_tokens"] += req.gpu_prefix_hit_tokens
+                        req.prefix_credit_pending = False
+                    # CPU prefix-tier hit: loaded once, before the first chunk
+                    if req.pending_cpu_load_tokens > 0:
+                        load_bytes = self.memory._block_aligned_kv(req.pending_cpu_load_tokens)
+                        prefix_load_size += load_bytes
+                        req.cpu_prefix_hit_tokens += req.pending_cpu_load_tokens
+                        req.cpu_kv_load_bytes += load_bytes * self.num_npus
+                        self.kv_offload_stats["cpu_hit_tokens"] += req.pending_cpu_load_tokens
+                        self.kv_offload_stats["prefix_load_bytes"] += load_bytes * self.num_npus
+                        req.pending_cpu_load_tokens = 0
+                    if req.evict:
+                        if req.swap_state == 'swapped':
+                            swap_in_bytes = self.memory.swap_in(req)
+                            swap_in_reqs.append(req)
+                            evict_load_size += swap_in_bytes
+                            req.swap_in_bytes += swap_in_bytes * self.num_npus
+                            self.kv_offload_stats["swap_ins"] += 1
+                            self.kv_offload_stats["swap_in_bytes"] += swap_in_bytes * self.num_npus
+                        # 'deferred' KV never left the GPU: nothing to reload
+                        if req.swap_state != 'swapped':
+                            req.swap_state = None
+                        req.evict = False
+                        self.logger.info("Resuming the request #%d", req.id)
+                    continue
 
                 # Load prefix cache from storage if needed
                 if req.is_prefill() and req.storage_cache_hit > req.npu_cache_hit:
@@ -664,7 +813,7 @@ class Scheduler:
                         raise Exception("Chunk length exceeds max num batched tokens")
 
                     total_len += chunk_size
-                    if req.is_init:  # Only set queuing delay on first chunk
+                    if req.is_init and req.queuing_delay == -1:
                         req.set_que_delay(current)
 
                     q_list.append(chunk_size)
@@ -683,7 +832,7 @@ class Scheduler:
                 k_list.append(req.num_computed_tokens)  # inevitable modification: was req.input
             
             # Storage needs to hold evicted cache
-            if self.prefix_storage is not None:
+            if self.prefix_storage is not None and not self.physical_kv_accounting:
                 for req in evicted_req:
                     self.memory.storage_cache_evicted_req(req)
 
@@ -691,7 +840,29 @@ class Scheduler:
             # For debugging
             # self.memory.npu_prefix_cache.pretty_print()
             # self.memory.npu_prefix_cache.print_prefix_info()
-            batch = Batch(self.get_batch_id(), self.model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, current, kv_size, evict_size, evict_load_size + prefix_load_size)
+            if self.physical_kv_accounting:
+                # GPU prefix-cache drops are free; only swap-outs block compute.
+                batch_evict = swap_out_size
+                store_async = self.memory.pending_cpu_store_bytes // self.num_npus
+                self.kv_offload_stats["prefix_store_bytes"] += self.memory.pending_cpu_store_bytes
+                self.memory.pending_cpu_store_bytes = 0
+                if evict_load_size + prefix_load_size > 0:
+                    self.kv_offload_stats["h2d_transfers"] += 1
+                if batch_evict > 0:
+                    self.kv_offload_stats["d2h_blocking_transfers"] += 1
+                if store_async > 0:
+                    self.kv_offload_stats["d2h_async_transfers"] += 1
+            else:
+                batch_evict = evict_size if self.prefix_storage is not None else 0
+                store_async = 0
+            batch = Batch(self.get_batch_id(), self.model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, current, kv_size, batch_evict, evict_load_size + prefix_load_size, store_async)
+            batch.transfer_key = self.memory.end_transfer_staging()
+            batch.swap_out_reqs = swap_out_reqs
+            batch.swap_in_reqs = swap_in_reqs
+            batch.cpu_store_nodes = (self.memory.stage_cpu_prefix_store()
+                                     if store_async > 0 else [])
+            for req in swap_out_reqs:
+                self.memory.protect_pending_swap_out(req)
             batch.fired.append(sys)
             batch.requests.extend(batch_req)
             self.inflight.append(batch)
@@ -726,7 +897,14 @@ class Scheduler:
                     return batch
         
     # pop inflight, add to done
-    def add_done(self, id, sys, finish):
+    def add_done(
+        self,
+        id,
+        sys,
+        finish,
+        gpu_compute_cycles=None,
+        pp_comm_cycles=None,
+    ):
         prompt_t = 0
         gen_t = 0
         end_reqs = []
@@ -747,6 +925,10 @@ class Scheduler:
         if sys in batch.end:
             return prompt_t, gen_t, end_reqs
         else:
+            if gpu_compute_cycles is not None:
+                batch.gpu_compute_cycles_by_sys[sys] = gpu_compute_cycles
+            if pp_comm_cycles is not None:
+                batch.pp_comm_cycles_by_sys[sys] = pp_comm_cycles
             # add to done system
             batch.end.append(sys)
             # check all npus are done
@@ -764,8 +946,43 @@ class Scheduler:
         batch_dur = finish - batch.batch_time
         self.batch_busy_intervals_ns.append((batch.batch_time, finish))
 
+        if batch.gpu_compute_cycles_by_sys:
+            batch_gpu_inference_ns = 0
+            for stage in range(self.pp_size):
+                stage_start = self.start_npu + stage * self.tp_size
+                stage_cycles = [
+                    batch.gpu_compute_cycles_by_sys.get(stage_start + rank, 0)
+                    for rank in range(self.tp_size)
+                ]
+                batch_gpu_inference_ns += max(stage_cycles, default=0)
+        else:
+            # Compatibility path for direct Scheduler users that do not run
+            # through Controller/ASTRA-Sim output parsing.
+            batch_gpu_inference_ns = batch_dur
+
+        batch_pp_transfer_ns = 0
+        for stage in range(max(0, self.pp_size - 1)):
+            sender_start = self.start_npu + stage * self.tp_size
+            sender_cycles = [
+                batch.pp_comm_cycles_by_sys.get(sender_start + rank, 0)
+                for rank in range(self.tp_size)
+            ]
+            batch_pp_transfer_ns += max(sender_cycles, default=0)
+
+        self.memory.complete_transfer_staging(getattr(batch, 'transfer_key', None))
+        for req in getattr(batch, 'swap_out_reqs', []):
+            self.memory.finish_swap_out(req)
+            req.swap_state = 'swapped'
+        for req in getattr(batch, 'swap_in_reqs', []):
+            self.memory.finish_swap_in(req)
+            req.swap_state = None
+        if getattr(batch, 'cpu_store_nodes', None):
+            self.memory.finish_cpu_prefix_store(batch.cpu_store_nodes)
+
         pool = []
         for req in batch.requests:
+            if self.enable_prefix_caching:
+                self.memory.commit_prefix_reservation(req)
             # For chunked prefill, use computed tokens to determine prefill vs decode
             # Use is_prefill() method which checks num_computed_tokens < original_input
             is_prefill_req = req.is_prefill()
@@ -776,8 +993,25 @@ class Scheduler:
             # edge case still satisfies queueing_before_ttft+prefill_service==ttft.
             if req.ttft == -1:
                 req.prefill_service_ns += batch_dur
+                req.gpu_inference_ns += batch_gpu_inference_ns
+                req.pp_transfer_ns += batch_pp_transfer_ns
             else:
                 req.decode_active_ns += batch_dur
+
+            if req.recompute_target_tokens and is_prefill_req:
+                chunk_len = batch.scheduled_tokens[req.id]
+                req.num_computed_tokens += chunk_len
+                req.chunk_len = 0
+                req.recomputed_tokens += chunk_len
+                self.kv_offload_stats["recomputed_tokens"] += chunk_len
+                self.memory.cache_unfinished_req(req, Device.NPU)
+                if req.num_computed_tokens >= req.recompute_target_tokens:
+                    req.recompute_target_tokens = 0
+                    if req.ttft == -1:
+                        req.prefix_cache_hit = req.original_input
+                req.waiting_since_ns = finish
+                pool.append(req)
+                continue
 
             # change phase
             if is_prefill_req:
@@ -1078,7 +1312,9 @@ class Scheduler:
                                 'communication_latency_ns',
                                 'request_send_time_ns', 'gpu_arrival_time_ns', 'first_schedule_time_ns',
                                 'first_token_ready_time_ns', 'first_token_received_time_ns', 'request_end_time_ns',
-                                'queueing_before_ttft_ns', 'prefill_service_ns', 'simulator_ttft_ns', 'e2e_ttft_ns',
+                                'queueing_before_ttft_ns', 'prefill_service_ns',
+                                'gpu_inference_ns', 'pp_transfer_ns',
+                                'simulator_ttft_ns', 'e2e_ttft_ns',
                                 'decode_queueing_ns', 'decode_active_ns', 'decode_after_ttft_ns',
                                 'request_completion_latency_ns',
                                 'ttft_bottleneck', 'total_latency_bottleneck',
@@ -1176,6 +1412,12 @@ class Scheduler:
                                 'scheduler_batch_num_seqs',
                                 'scheduler_prefill_tokens_ahead',
                                 # <<< SPEC: redirect-on-capacity routing
+                                # --- User mobility (separate from the kv_migration_*/
+                                # redirect_capacity_reason/rerouted load-balancing fields
+                                # below; see experiments/2026-08-29-user-mobility) ---
+                                'mobility_action', 'mobility_source_instance',
+                                'mobility_target_instance', 'mobility_kv_migration_ns',
+                                'mobility_request_forward_ns',
                                 # --- KV-cache failover / migration (separate, pre-existing feature) ---
                                 'failover_mode', 'failed_instance_id', 'failover_target_instance_id',
                                 'reuse_prefix_toks', 'kv_migration_tokens', 'kv_migration_bytes',
@@ -1192,7 +1434,11 @@ class Scheduler:
                                 # --- Proactive KV pre-warm (Method C) ---
                                 'proactive_kv_prewarm_hit', 'proactive_kv_prewarm_hit_tokens',
                                 'proactive_kv_prewarm_seeded_tokens', 'proactive_kv_prewarm_wasted',
-                                'proactive_kv_prewarm_pin_applied'])
+                                'proactive_kv_prewarm_pin_applied',
+                                # --- CPU KV offload (populated with --kv-transfer-accounting physical) ---
+                                'gpu_prefix_hit_tokens', 'cpu_prefix_hit_tokens', 'cpu_kv_load_bytes',
+                                'preempt_count', 'swap_out_count', 'swap_out_bytes', 'swap_in_bytes',
+                                'recompute_count', 'recomputed_tokens'])
 
             # Write each request's information
             for req in self.done:
@@ -1235,6 +1481,8 @@ class Scheduler:
                     req.request_end_time_ns,
                     req.queueing_before_ttft_ns,
                     req.prefill_service_ns,
+                    req.gpu_inference_ns,
+                    req.pp_transfer_ns,
                     req.ttft,  # simulator_ttft_ns == existing ttft (GPU-arrival to first-token-ready)
                     req.e2e_ttft_ns,
                     req.decode_queueing_ns,
@@ -1359,6 +1607,11 @@ class Scheduler:
                     req.scheduler_batch_num_seqs,
                     req.scheduler_prefill_tokens_ahead,
                     # <<< SPEC: redirect-on-capacity routing
+                    req.mobility_action,
+                    req.mobility_source_instance,
+                    req.mobility_target_instance,
+                    req.mobility_kv_migration_ns,
+                    req.mobility_request_forward_ns,
                     req.failover_mode,
                     req.failed_instance_id,
                     req.failover_target_instance_id,
@@ -1383,6 +1636,15 @@ class Scheduler:
                     req.proactive_kv_prewarm_seeded_tokens,
                     req.proactive_kv_prewarm_wasted,
                     req.proactive_kv_prewarm_pin_applied,
+                    req.gpu_prefix_hit_tokens,
+                    req.cpu_prefix_hit_tokens,
+                    req.cpu_kv_load_bytes,
+                    req.preempt_count,
+                    req.swap_out_count,
+                    req.swap_out_bytes,
+                    req.swap_in_bytes,
+                    req.recompute_count,
+                    req.recomputed_tokens,
                 ])
 
 

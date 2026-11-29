@@ -264,6 +264,23 @@ class RadixCache():
                 hit_length=hit_length,
             )
 
+    def peek_prefix_length(self, key: List[int]) -> int:
+        """Read a page-aligned hit length without changing LRU or tree nodes."""
+        with self._lock:
+            node = self.root_node
+            matched = 0
+            while key:
+                child = node.children.get(self.get_child_key_fn(key))
+                if child is None:
+                    break
+                length = self.key_match_fn(child.key, key)
+                matched += length
+                if length < len(child.key):
+                    break
+                node = child
+                key = key[length:]
+            return matched // self.page_size * self.page_size
+
     def insert(self, key: List, value=None):
         # input: page-size aligned prefix token ids from request
         return self._insert_helper(self.root_node, key)

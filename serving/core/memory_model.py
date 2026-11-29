@@ -1,4 +1,4 @@
-import os, threading
+import os, threading, json
 from .utils import get_config
 from .radix_tree import *
 import logging
@@ -14,7 +14,7 @@ class Device(Enum):
     CXL = 3
 
 class MemoryModel():
-    def __init__(self, model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem=0, ep_size=1, pp_size=1, kv_cache_dtype='auto'):
+    def __init__(self, model, instance_id, node_id, num_npus, tp_size, npu_mem, cpu_mem, block_size, fp, enable_prefix_caching, enable_prefix_sharing, prefix_pool, prefix_storage, cxl_mem=0, ep_size=1, pp_size=1, kv_cache_dtype='auto', physical_kv_accounting=False, cpu_prefix_tier=False):
         self.model = model
         self.node_id = node_id
         self.instance_id = instance_id
@@ -35,6 +35,23 @@ class MemoryModel():
         self.enable_prefix_caching = enable_prefix_caching
         self.enable_prefix_sharing = enable_prefix_sharing
         self.prefix_storage = prefix_storage
+        # physical_kv_accounting: only bytes that really cross NVLink-C2C are
+        # charged (see Scheduler); cpu_prefix_tier: per-instance write-through
+        # CPU prefix tier whose GPU->CPU copies are charged asynchronously.
+        self.physical_kv_accounting = physical_kv_accounting
+        self.cpu_prefix_tier = cpu_prefix_tier
+        self.pending_cpu_store_bytes = 0   # full-cluster bytes awaiting a GPU->CPU copy
+        self._suppress_cpu_store_charge = False
+        self.stats = {
+            "npu_evicted_tokens": 0,
+            "npu_evict_calls": 0,
+            "cpu_evicted_tokens": 0,
+            "cpu_tier_store_bytes": 0,
+            "cpu_tier_seeded_tokens": 0,
+            "cpu_tier_seed_skipped": 0,
+            "peak_npu_used_bytes": 0,
+            "peak_cpu_used_bytes": 0,
+        }
 
         self.config = get_config(model)
         self.n_embd = self.config['hidden_size']
@@ -59,9 +76,10 @@ class MemoryModel():
         if self.weight > self.npu_mem:
             raise RuntimeError(f"[MemoryModel] [node={self.node_id},inst={self.instance_id}]: Model size {self.weight*self.num_npus//GB_TO_BYTE}GB exceeds total NPU memory {self.npu_mem*self.num_npus//GB_TO_BYTE}GB")
 
+        # The router's capacity signature reads this even without prefix caching.
+        self.mem_for_kv = self.npu_mem - self.weight
         if enable_prefix_caching:
             one_token_kv_size = self.get_kv(1)
-            self.mem_for_kv = self.npu_mem - self.weight
             self.npu_prefix_cache = RadixCache(device='NPU', 
                                                node_id=self.node_id,
                                                instance_id=self.instance_id,
@@ -97,6 +115,255 @@ class MemoryModel():
         self._npu_cache_hashtolen = {}
         self._cpu_cache_hashtolen = {}
         self._bytes_per_token = self.get_kv(1)  # bytes per token for kv cache
+        # Per-rank GPU pages outside the shared radix tree. Pending pages are
+        # reserved at admission; private pages belong to a running request.
+        self._pending_kv_bytes = {}
+        self._private_kv_bytes = {}
+        # A transfer batch may reuse GPU pages only after its D2H node has
+        # completed. Keep the old pages charged and track the new reservation
+        # separately until the whole batch completes.
+        self._active_transfer_key = None
+        self._next_transfer_key = 0
+        self._pending_d2h_gpu_bytes = {}
+        self._conditional_kv_bytes = {}
+        self._pending_h2d_cpu_bytes = {}
+        self._pending_d2h_prefix_nodes = {}
+        self._pending_cpu_store_nodes = []
+        self._inflight_cpu_store_nodes = []
+
+    def _resident_prefix_bytes(self, req):
+        tokens = (req.input_hash_ids or []) + (req.output_hash_ids or [])
+        computed = min(req.num_computed_tokens, len(tokens))
+        return self.get_kv(self.npu_prefix_cache.peek_prefix_length(tokens[:computed]))
+
+    def trace_request_ownership(self, req, stage):
+        """Optionally capture ownership stages for one request."""
+        trace_path = os.environ.get("KV_OWNER_TRACE_PATH")
+        trace_id = os.environ.get("KV_OWNER_TRACE_REQUEST_ID")
+        if not trace_path or trace_id is None or req.id != int(trace_id):
+            return
+        row = {
+            "stage": stage, "request_id": req.id,
+            "computed_tokens": req.num_computed_tokens,
+            "tree_bytes": self.get_kv(self.npu_prefix_cache.total_size()),
+            "resident_prefix_bytes": self._resident_prefix_bytes(req),
+            "private_bytes": self._private_kv_bytes.get(req.id, 0),
+            "inflight_bytes": self._pending_kv_bytes.get(req.id, 0),
+            "pending_d2h_bytes": sum(self._pending_d2h_gpu_bytes.values()),
+            "conditional_bytes": sum(self._conditional_kv_bytes.values()),
+            "pending_h2d_cpu_bytes": self._pending_h2d_cpu_bytes.get(req.id, 0),
+            "npu_used": self.npu_used, "cpu_used": self.cpu_used,
+            "swapped_cpu_bytes": req.swapped_cpu_bytes,
+        }
+        with open(trace_path, "a") as stream:
+            stream.write(json.dumps(row) + "\n")
+
+    def prefix_reservation_bytes(self, req, scheduled_tokens):
+        """Additional per-rank pages needed before the next batch can run."""
+        # Decode allocates KV for the next generated token. Its scheduler-side
+        # page calculation uses computed + 1 (rather than scheduled_tokens,
+        # which is zero for some swap-in batches); keep the physical reservation
+        # in sync so a partial tail page is not left unowned.
+        target_tokens = req.num_computed_tokens + max(1, scheduled_tokens)
+        target = self._block_aligned_kv(target_tokens)
+        resident = self._resident_prefix_bytes(req)
+        owned = self._private_kv_bytes.get(req.id, 0)
+        pending = self._pending_kv_bytes.get(req.id, 0)
+        return max(0, target - resident - owned - pending)
+
+    def reserve_prefix_batch(self, requests, scheduled_tokens):
+        """Atomically charge pages for all admitted requests."""
+        for req in requests:
+            self.trace_request_ownership(req, "reservation_before")
+        needs = {req.id: self.prefix_reservation_bytes(
+            req, scheduled_tokens[req.id]) for req in requests}
+        total = sum(needs.values())
+        for req in requests:
+            if req.id in self._pending_kv_bytes:
+                raise RuntimeError(f"Request {req.id} already has an inflight KV reservation")
+        if self._active_transfer_key is not None:
+            key = self._active_transfer_key
+            physical = min(total, max(0, self.npu_mem - self.npu_used))
+            conditional = total - physical
+            if conditional > self._pending_d2h_gpu_bytes.get(key, 0):
+                raise RuntimeError(
+                    f"KV batch needs {conditional} conditional GPU bytes but "
+                    f"only {self._pending_d2h_gpu_bytes.get(key, 0)} are held for D2H"
+                )
+            self.allocate(physical, Device.NPU)
+            self._conditional_kv_bytes[key] = conditional
+        else:
+            # The scheduler's fit check may include evictable radix pages.
+            # Eviction can remove a request's own previously resident prefix.
+            # Recompute the reservation after each eviction so those pages are
+            # charged to the active request instead of disappearing from its
+            # ownership ledger.
+            while True:
+                needs = {req.id: self.prefix_reservation_bytes(
+                    req, scheduled_tokens[req.id]) for req in requests}
+                total = sum(needs.values())
+                shortfall = max(0, total - self.avail_size(Device.NPU))
+                if not shortfall:
+                    break
+                evictable = (self.evictable_size(Device.NPU)
+                             if self.enable_prefix_caching else 0)
+                if evictable < shortfall:
+                    raise RuntimeError(
+                        f"KV reservation needs {total} bytes with {self.avail_size(Device.NPU)} "
+                        f"free and {evictable} evictable; refusing over-admission"
+                    )
+                self.evict_prefix_cache(shortfall, Device.NPU)
+            self.allocate(total, Device.NPU)
+        for req in requests:
+            self._pending_kv_bytes[req.id] = needs[req.id]
+            self.trace_request_ownership(req, "reservation_after")
+        return total
+
+    def commit_prefix_reservation(self, req):
+        """Move an inflight reservation to request-owned pages."""
+        if req.id not in self._pending_kv_bytes:
+            raise RuntimeError(f"Request {req.id} has no inflight KV reservation")
+        amount = self._pending_kv_bytes.pop(req.id)
+        self._private_kv_bytes[req.id] = self._private_kv_bytes.get(req.id, 0) + amount
+        self.trace_request_ownership(req, "commit_after")
+
+    def rollback_prefix_reservation(self, req):
+        amount = self._pending_kv_bytes.pop(req.id, 0)
+        if amount:
+            self.free(amount, Device.NPU)
+
+    def _release_private_kv(self, req, amount=None):
+        owned = self._private_kv_bytes.get(req.id, 0)
+        released = owned if amount is None else min(owned, amount)
+        remaining = owned - released
+        if remaining:
+            self._private_kv_bytes[req.id] = remaining
+        else:
+            self._private_kv_bytes.pop(req.id, None)
+        if released:
+            self.free(released, Device.NPU)
+        return released
+
+    def reconcile_prefix_ownership(self, req, finished=False):
+        """Release private copies once the tree owns their complete pages."""
+        if finished:
+            self._release_private_kv(req)
+            return
+        desired = max(0, self._block_aligned_kv(req.num_computed_tokens)
+                      - self._resident_prefix_bytes(req))
+        owned = self._private_kv_bytes.get(req.id, 0)
+        if owned < desired:
+            raise RuntimeError(
+                f"Request {req.id} is missing {desired - owned} GPU KV bytes "
+                f"(computed={req.num_computed_tokens}, resident={self._resident_prefix_bytes(req)}, "
+                f"owned={owned}, pending={self._pending_kv_bytes.get(req.id, 0)}, "
+                f"npu_hit={req.npu_cache_hit}, locked={req._prefix_locked}, "
+                f"evicted={req.evict}, swap_state={req.swap_state})"
+            )
+        self._release_private_kv(req, owned - desired)
+
+    def kv_ownership_bytes(self):
+        """Per-rank physical KV bytes by unique owner."""
+        if not self.enable_prefix_caching:
+            return {"tree": 0, "private": 0, "inflight": 0}
+        return {
+            "tree": self.get_kv(self.npu_prefix_cache.total_size()),
+            "private": sum(self._private_kv_bytes.values()),
+            "inflight": sum(self._pending_kv_bytes.values()),
+        }
+
+    def pending_transfer_ownership_bytes(self):
+        return {
+            "pending_d2h_gpu": sum(self._pending_d2h_gpu_bytes.values()),
+            "conditional_inflight_gpu": sum(self._conditional_kv_bytes.values()),
+            "pending_h2d_cpu": sum(self._pending_h2d_cpu_bytes.values()),
+        }
+
+    def assert_kv_ownership(self):
+        if not self.enable_prefix_caching:
+            return
+        ownership = self.kv_ownership_bytes()
+        pending = self.pending_transfer_ownership_bytes()
+        owned = (sum(ownership.values()) + pending["pending_d2h_gpu"] -
+                 pending["conditional_inflight_gpu"])
+        actual = self.npu_used - self.weight
+        if owned != actual or not 0 <= actual <= self.mem_for_kv:
+            raise RuntimeError(
+                f"NPU KV ownership mismatch: tree/private/inflight={ownership}, "
+                f"pending_transfer={pending}, "
+                f"allocated={actual}, capacity={self.mem_for_kv}"
+            )
+
+    def begin_transfer_staging(self):
+        if self._active_transfer_key is not None:
+            return self._active_transfer_key
+        key = self._next_transfer_key
+        self._next_transfer_key += 1
+        self._active_transfer_key = key
+        self._pending_d2h_gpu_bytes[key] = 0
+        return key
+
+    def end_transfer_staging(self):
+        key = self._active_transfer_key
+        self._active_transfer_key = None
+        if key is not None and not self._pending_d2h_gpu_bytes.get(key, 0):
+            self._pending_d2h_gpu_bytes.pop(key, None)
+            self._conditional_kv_bytes.pop(key, None)
+        return key
+
+    def complete_transfer_staging(self, key):
+        if key is None:
+            return
+        held = self._pending_d2h_gpu_bytes.pop(key, 0)
+        conditional = self._conditional_kv_bytes.pop(key, 0)
+        if held:
+            self.free(held, Device.NPU)
+        if conditional:
+            self.allocate(conditional, Device.NPU)
+
+    def finish_swap_in(self, req):
+        pending = self._pending_h2d_cpu_bytes.pop(req.id, 0)
+        if pending:
+            self.free(pending, Device.CPU)
+            req.swapped_cpu_bytes = 0
+
+    def protect_pending_swap_out(self, req):
+        """Pin surviving source pages until the D2H transfer completes."""
+        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
+        result = self.npu_prefix_cache.match_prefix(tokens)
+        node = result.last_device_node
+        if node is not None and result.hit_length:
+            self.npu_prefix_cache.inc_lock_ref(node)
+            self._pending_d2h_prefix_nodes[req.id] = node
+
+    def finish_swap_out(self, req):
+        node = self._pending_d2h_prefix_nodes.pop(req.id, None)
+        if node is not None:
+            self.npu_prefix_cache.dec_lock_ref(node)
+
+    def stage_cpu_prefix_store(self):
+        nodes = self._pending_cpu_store_nodes
+        self._pending_cpu_store_nodes = []
+        self._inflight_cpu_store_nodes.extend(nodes)
+        return nodes
+
+    def finish_cpu_prefix_store(self, nodes):
+        for node in nodes:
+            self.second_tier_prefix_cache.dec_lock_ref(node)
+            self._inflight_cpu_store_nodes.remove(node)
+
+    def _protect_new_cpu_prefix_store(self, req, before_bytes):
+        if not (self.physical_kv_accounting and self.cpu_prefix_tier):
+            return
+        if self.pending_cpu_store_bytes <= before_bytes:
+            return
+        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
+        result = self.second_tier_prefix_cache.match_prefix(tokens)
+        if result.last_device_node is not None and result.hit_length:
+            node = result.last_device_node
+            self.second_tier_prefix_cache.inc_lock_ref(node)
+            self._pending_cpu_store_nodes.append(node)
+
     def get_weight(self):
         """Per-GPU model weight in bytes.
 
@@ -191,7 +458,8 @@ class MemoryModel():
         if prefix_len <= 0:
             return 0
 
-        need = self.get_kv(prefix_len)
+        resident = self.npu_prefix_cache.peek_prefix_length(token_ids[:prefix_len])
+        need = self.get_kv(prefix_len - resident)
         if need > self.avail_size(Device.NPU):
             self.evict_prefix_cache(need - self.avail_size(Device.NPU), Device.NPU)
         if need > self.avail_size(Device.NPU):
@@ -202,6 +470,20 @@ class MemoryModel():
 
         self.npu_prefix_cache.insert(token_ids[:prefix_len])
         self.apply_kv_cache_events()
+        if self.cpu_prefix_tier:
+            # A pre-placed prefix was computed before the trace window, so a
+            # write-through tier already holds a copy; mirroring it is free.
+            cpu_need = self.get_kv(prefix_len) * self.num_npus
+            if cpu_need > self.avail_size(Device.CPU):
+                self.evict_prefix_cache(cpu_need - self.avail_size(Device.CPU), Device.CPU)
+            if cpu_need <= self.avail_size(Device.CPU):
+                self._suppress_cpu_store_charge = True
+                self.second_tier_prefix_cache.insert(token_ids[:prefix_len])
+                self.apply_kv_cache_events()
+                self._suppress_cpu_store_charge = False
+                self.stats["cpu_tier_seeded_tokens"] += prefix_len
+            else:
+                self.stats["cpu_tier_seed_skipped"] += 1
         if mark_speculative:
             result = self.npu_prefix_cache.match_prefix(token_ids[:prefix_len])
             if result.last_device_node is not None:
@@ -228,6 +510,12 @@ class MemoryModel():
         block_kv_size = 0
         for i in range(batch_len):
             req = batch_req[i]
+            if self.physical_kv_accounting:
+                # GPU blocks that a CPU->GPU load will fill this step.
+                if req.swap_state == 'swapped':
+                    block_kv_size += self._block_aligned_kv(req.num_computed_tokens)
+                elif req.pending_cpu_load_tokens > 0:
+                    block_kv_size += self._block_aligned_kv(req.pending_cpu_load_tokens)
             if req.evict or req.is_prefill():
                 # Prefill and reloaded decode requests may allocate newly
                 # computed blocks. Existing evicted KV is reloaded separately
@@ -263,6 +551,84 @@ class MemoryModel():
                     block_kv_size += self.get_kv(self.block_size)
         return block_kv_size
     
+    def _block_aligned_kv(self, tokens):
+        num_blocks = (tokens + self.block_size - 1) // self.block_size
+        return self.get_kv(num_blocks * self.block_size)
+
+    def release_for_recompute(self, req):
+        """Make a waiting request's private and exclusive tree pages reclaimable.
+
+        Return the per-rank bytes newly free or evictable. Shared tree pages
+        remain protected by their other owners. A zero-byte release may still
+        remove one lock, allowing a later owner release to reclaim the page.
+        """
+        if self._pending_kv_bytes.get(req.id, 0):
+            raise RuntimeError(f"Cannot preempt inflight request {req.id}")
+        private = self._private_kv_bytes.get(req.id, 0)
+        before_evictable = self.evictable_size(Device.NPU)
+        node = req.npu_last_node if req._prefix_locked else None
+        if node is not None:
+            self.npu_prefix_cache.dec_lock_ref(node)
+        newly_evictable = self.evictable_size(Device.NPU) - before_evictable
+        if private + newly_evictable <= 0 and node is None:
+            return 0
+        self._release_private_kv(req)
+        req.npu_last_node = None
+        req._prefix_locked = False
+        return private + newly_evictable
+
+    def match_recompute_prefix(self, req):
+        """Credit resident GPU pages from the already generated context."""
+        tokens = (req.input_hash_ids or []) + (req.output_hash_ids or [])
+        target = min(req.recompute_target_tokens, len(tokens))
+        result = self.npu_prefix_cache.match_prefix(tokens[:target])
+        req.num_computed_tokens = result.hit_length
+        req.npu_last_node = result.last_device_node
+        req.recompute_prefix_credit_pending = result.hit_length > 0
+        return result.hit_length
+
+    # -------------------- Running-request swap (physical accounting) --------------------
+
+    def swap_out(self, req):
+        """Copy a preempted request's KV to Grace memory and release its GPU blocks.
+
+        Returns the per-rank bytes written GPU->CPU, or 0 when the CPU pool
+        cannot hold the KV even after evicting unlocked CPU prefix-tier
+        entries (the caller then keeps the KV resident on the GPU).
+        """
+        full_bytes = self._block_aligned_kv(req.num_computed_tokens) * self.num_npus
+        if self.cpu_prefix_tier and full_bytes > self.avail_size(Device.CPU):
+            self.evict_prefix_cache(full_bytes - self.avail_size(Device.CPU), Device.CPU)
+        if self.cpu_mem - self.cpu_used < full_bytes:
+            return 0
+        self.allocate(full_bytes, Device.CPU)
+        req.swapped_cpu_bytes = full_bytes
+        self._release_private_kv(req)
+        # Unlocking turns the request's GPU blocks into reclaimable cache: the
+        # batch-fit check counts them as usable and LRU eviction reuses them.
+        if req.npu_last_node is not None and req._prefix_locked:
+            self.npu_prefix_cache.dec_lock_ref(req.npu_last_node)
+        req.npu_last_node = None
+        req._prefix_locked = False
+        return full_bytes // self.num_npus
+
+    def swap_in(self, req):
+        """Re-attach a swapped request. Returns per-rank CPU->GPU bytes.
+
+        Blocks that survived on the GPU are re-locked and not reloaded.
+        """
+        self.trace_request_ownership(req, "swap_in_before")
+        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
+        res = self.npu_prefix_cache.match_prefix(tokens)
+        resident = res.hit_length
+        req.npu_last_node = res.last_device_node
+        if req.npu_last_node is not None:
+            self.npu_prefix_cache.inc_lock_ref(req.npu_last_node)
+            req._prefix_locked = True
+        self._pending_h2d_cpu_bytes[req.id] = req.swapped_cpu_bytes
+        self.trace_request_ownership(req, "swap_in_after")
+        return self._block_aligned_kv(max(0, req.num_computed_tokens - resident))
+
     # get size of kv cache that should be evicted
     def get_evict_kv(self, req):
         evict_size = 0
@@ -316,6 +682,8 @@ class MemoryModel():
                 (self.npu_used + size) / MB_TO_BYTE,
             )
             self.npu_used += size
+            if self.npu_used > self.stats["peak_npu_used_bytes"]:
+                self.stats["peak_npu_used_bytes"] = self.npu_used
         elif device == Device.CPU:
             if self.prefix_storage == Device.CPU and self.enable_prefix_sharing:
                 self.second_tier_prefix_cache.allocate(size)
@@ -332,6 +700,8 @@ class MemoryModel():
                     (self.cpu_used + size) / MB_TO_BYTE,
                 )
                 self.cpu_used += size
+                if self.cpu_used > self.stats["peak_cpu_used_bytes"]:
+                    self.stats["peak_cpu_used_bytes"] = self.cpu_used
         elif device == Device.CXL:
             self.second_tier_prefix_cache.allocate(size)
         else:
@@ -339,6 +709,10 @@ class MemoryModel():
     
     def free(self, size, device):
         if device == Device.NPU:
+            if self._active_transfer_key is not None and size:
+                key = self._active_transfer_key
+                self._pending_d2h_gpu_bytes[key] += size
+                return
             if self.npu_used - size < self.weight:
                 raise RuntimeError(
                     f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] NPU: tried to free {size / MB_TO_BYTE:.2f}MB but only {(self.npu_used - self.weight) / MB_TO_BYTE:.2f}MB is used."
@@ -417,8 +791,11 @@ class MemoryModel():
             return 0
         
         if device == Device.NPU:
-            return self.npu_prefix_cache.avail_size()
+            return max(self.npu_mem - self.npu_used, 0)
         elif device == Device.CPU or device == Device.CXL:
+            if self.physical_kv_accounting and device == Device.CPU and not self.enable_prefix_sharing:
+                # Prefix-tier blocks and swapped-out KV share one Grace pool.
+                return max(self.cpu_mem - self.cpu_used, 0)
             return self.second_tier_prefix_cache.avail_size()
         else:
             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to get available size of prefix cache in unsupported device {device}")
@@ -440,7 +817,7 @@ class MemoryModel():
         if device == Device.NPU:
             return self.npu_prefix_cache.evictable_size() * self._bytes_per_token
         elif device == Device.CPU or device == Device.CXL:
-            return self.second_tier_prefix_cache.evictable_size() * self._bytes_per_token
+            return self.second_tier_prefix_cache.evictable_size() * self.second_tier_prefix_cache.kv_size
         else:
             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to get evictable size of prefix cache in unsupported device {device}")
 
@@ -483,6 +860,7 @@ class MemoryModel():
         # Decrement old node's lock ref count, increment new node's lock ref count
         if not self.enable_prefix_caching:
             return
+        before_cpu_store = self.pending_cpu_store_bytes
         
         if device == Device.NPU:
             new_last_node = self.npu_prefix_cache.cache_unfinished_req(req)
@@ -508,11 +886,18 @@ class MemoryModel():
         else:
             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to cache prefix cache of unfinished request to unsupported device {device}")
         
-        self.apply_kv_cache_events()
+        self.apply_kv_cache_events(owner=req if device == Device.NPU else None)
+        if device == Device.NPU:
+            self.trace_request_ownership(req, "prefix_transfer_after")
+        if device == Device.CPU:
+            self._protect_new_cpu_prefix_store(req, before_cpu_store)
+        if device == Device.NPU and not (req.is_init and not req.is_prefill()):
+            self.reconcile_prefix_ownership(req)
 
     def cache_finished_req(self, req, device):
         if not self.enable_prefix_caching:
             return
+        before_cpu_store = self.pending_cpu_store_bytes
         
         if device == Device.NPU:
             self.npu_prefix_cache.cache_finished_req(req)
@@ -546,15 +931,19 @@ class MemoryModel():
         else:
             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to cache prefix cache of finished request to unsupported device {device}")
         
-        self.apply_kv_cache_events()
+        self.apply_kv_cache_events(owner=req if device == Device.NPU else None)
+        if device == Device.CPU:
+            self._protect_new_cpu_prefix_store(req, before_cpu_store)
+        if device == Device.NPU:
+            self.reconcile_prefix_ownership(req, finished=True)
 
-    def evict_prefix_cache(self, bytes, device):
+    def evict_prefix_cache(self, bytes, device, track_stats=True):
         if not self.enable_prefix_caching or bytes <= 0:
             return
 
         if device == Device.NPU:
             cache = self.npu_prefix_cache
-        elif device == Device.CPU:
+        elif device == Device.CPU or device == Device.CXL:
             cache = self.second_tier_prefix_cache
         else:
             raise RuntimeError(f"[MemoryModel] [node_id={self.node_id},inst={self.instance_id}] Trying to evict prefix cache to unsupported device {device}")
@@ -562,7 +951,15 @@ class MemoryModel():
         # Each cache instance carries its own bytes-per-token in kv_size:
         # per-rank for NPU, full-cluster for the second-tier pool.
         space_needed = (bytes + cache.kv_size - 1) // cache.kv_size
+        before = cache.total_size()
         cache.evict(space_needed)
+        evicted = before - cache.total_size()
+        if track_stats:
+            if device == Device.NPU:
+                self.stats["npu_evicted_tokens"] += evicted
+                self.stats["npu_evict_calls"] += 1
+            else:
+                self.stats["cpu_evicted_tokens"] += evicted
 
         self.apply_kv_cache_events()
 
@@ -582,9 +979,14 @@ class MemoryModel():
         # print(f"[PREFIX_MATCH] req={req.id} old_node_id={old_node.id if old_node else None}(lock_ref={old_node.lock_ref if old_node else 'N/A'}) -> new_node_id={res.last_device_node.id}(lock_ref={res.last_device_node.lock_ref}) hit={res.hit_length} num_computed={req.num_computed_tokens}")
 
         if self.prefix_storage is not None:
-            res_storage = self.second_tier_prefix_cache.match_prefix(tokens[:req.input])
-            req.storage_cache_hit = res_storage.hit_length
-            req.storage_last_node = res_storage.last_device_node
+            if (self.physical_kv_accounting and self.cpu_prefix_tier and
+                    (self._pending_cpu_store_nodes or self._inflight_cpu_store_nodes)):
+                req.storage_cache_hit = 0
+                req.storage_last_node = None
+            else:
+                res_storage = self.second_tier_prefix_cache.match_prefix(tokens[:req.input])
+                req.storage_cache_hit = res_storage.hit_length
+                req.storage_last_node = res_storage.last_device_node
         else:
             req.storage_cache_hit = 0
             req.storage_last_node = None
@@ -594,6 +996,12 @@ class MemoryModel():
         #     req.num_computed_tokens = req.prefix_cache_hit
         if req.num_computed_tokens == 0:
             req.num_computed_tokens = req.prefix_cache_hit
+            if self.physical_kv_accounting:
+                # Credit is only real once the request lands in a batch; the
+                # scheduler rolls it back otherwise (see _rollback_prefix_credit).
+                req.prefix_credit_pending = req.prefix_cache_hit > 0
+                req.gpu_prefix_hit_tokens = req.npu_cache_hit
+                req.pending_cpu_load_tokens = max(0, req.storage_cache_hit - req.npu_cache_hit)
             # print(f"Request[{req.id}] prefix cache hit: {req.prefix_cache_hit} tokens (NPU: {req.npu_cache_hit}, {self.prefix_storage}: {req.storage_cache_hit})")
         # for debugging
         
@@ -616,12 +1024,15 @@ class MemoryModel():
         if not self.enable_prefix_caching:
             return
         # free evictable prefix cache, if evictable_size != total_size there is locked prefix cache
-        self.free(self.npu_prefix_cache.evictable_size() * self._bytes_per_token, Device.NPU)
+        self.evict_prefix_cache(self.evictable_size(Device.NPU), Device.NPU,
+                                track_stats=False)
         if not self.enable_prefix_sharing and self.prefix_storage is not None:
-            self.free(self.second_tier_prefix_cache.evictable_size() * self._bytes_per_token * self.num_npus, self.prefix_storage)
+            self.evict_prefix_cache(self.second_tier_prefix_cache.evictable_size()
+                                    * self.second_tier_prefix_cache.kv_size,
+                                    self.prefix_storage, track_stats=False)
     
     # Count load/unload events from prefix cache and update memory usage
-    def apply_kv_cache_events(self):
+    def apply_kv_cache_events(self, owner=None):
         # if not self.enable_prefix_caching:
         #     return
         npu_byte_alloc = 0
@@ -662,6 +1073,10 @@ class MemoryModel():
         if npu_byte_free > 0:
             self.free(npu_byte_free, Device.NPU)
         if npu_byte_alloc > 0:
+            # Transfer ownership of newly cached pages from the request to
+            # the shared tree. The physical allocation stays constant.
+            if owner is not None:
+                self._release_private_kv(owner, max(0, npu_byte_alloc - npu_byte_free))
             # A batch reserves the blocks it expects to add before execution,
             # but cache-tree updates can expose a small allocation delta only
             # after the batch completes (for example at a page boundary).
@@ -706,6 +1121,9 @@ class MemoryModel():
                         else:
                             self._cpu_cache_hashtolen[h] = [tlen, 1]
                     cpu_byte_alloc += self.get_kv(tlen) * self.num_npus
+                    if self.cpu_prefix_tier and not self._suppress_cpu_store_charge:
+                        self.pending_cpu_store_bytes += self.get_kv(tlen) * self.num_npus
+                        self.stats["cpu_tier_store_bytes"] += self.get_kv(tlen) * self.num_npus
                 elif isinstance(ev, BlockRemoved):
                     for h in ev.block_hashes:
                         if h in self._cpu_cache_hashtolen:
@@ -720,6 +1138,10 @@ class MemoryModel():
             if cpu_byte_free > 0:
                 self.free(cpu_byte_free, Device.CPU)
             if cpu_byte_alloc > 0:
+                if self.cpu_prefix_tier:
+                    shortfall = max(0, cpu_byte_alloc - self.avail_size(Device.CPU))
+                    if shortfall:
+                        self.evict_prefix_cache(shortfall, Device.CPU)
                 self.allocate(cpu_byte_alloc, Device.CPU)
         else:
             # Shared pool or CXL: the cache itself accounts via

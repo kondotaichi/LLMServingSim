@@ -35,6 +35,23 @@ def configure_trace_io(backend):
     _trace_io_backend = backend
 
 
+# Offset added to a REMOTE:<node> id for GPU->CPU traffic. None keeps every
+# CPU transfer on one queue per node (legacy); a value of num_nodes routes
+# writes to a second per-node queue so NVLink-C2C behaves full-duplex.
+_d2h_device_offset = None
+
+
+def configure_kv_transfer_devices(d2h_device_offset):
+    global _d2h_device_offset
+    _d2h_device_offset = d2h_device_offset
+
+
+def _d2h_loc(loc):
+    if _d2h_device_offset is None or not loc.startswith("REMOTE:"):
+        return loc
+    return f"REMOTE:{int(loc.split(':')[1]) + _d2h_device_offset}"
+
+
 # ----------------------------------------------------------------------
 # Profile-data paths + variant resolution (mirrors the profiler).
 # ----------------------------------------------------------------------
@@ -1482,6 +1499,7 @@ def generate_trace(batch, hardware, tp_size, pp_size, local_ep, ep_total, pd_typ
     # vllm: add load or eviction in the txt file
     load_size = batch.load
     evict_size = batch.evict
+    store_size = batch.store_async
 
     if inputs_root is None:
         inputs_root = os.path.join(os.getcwd(), "inputs")
@@ -1550,10 +1568,17 @@ def generate_trace(batch, hardware, tp_size, pp_size, local_ep, ep_total, pd_typ
         if power_model is not None:
             power_model.add_dram_energy_consumption(node_id, load_size)
     if evict_size != 0:
-        evict = ["kv_evict", '0', 'LOCAL', '0', get_device(placement, None, None, 'kv_evict_loc'), str(evict_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
+        evict = ["kv_evict", '0', 'LOCAL', '0', _d2h_loc(get_device(placement, None, None, 'kv_evict_loc')), str(evict_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
         mem.append(evict)
         if power_model is not None:
             power_model.add_dram_energy_consumption(node_id, evict_size)
+    if store_size != 0:
+        # Write-through copy to the CPU prefix tier; the converter does not
+        # make compute wait on it, so it only costs C2C queue time.
+        store = ["kv_store", '0', 'LOCAL', '0', _d2h_loc(get_device(placement, None, None, 'kv_evict_loc')), str(store_size), 'LOCAL', '0', 'NONE', '0', 'NONE']
+        mem.append(store)
+        if power_model is not None:
+            power_model.add_dram_energy_consumption(node_id, store_size)
 
     if power_model is not None:
         power_model.print_log(node_id)

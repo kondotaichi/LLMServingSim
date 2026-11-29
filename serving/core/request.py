@@ -46,6 +46,25 @@ class Request:
         self._prefix_npu_stats_counted = False
         self._prefix_storage_stats_counted = False
 
+        # CPU KV offload (--kv-transfer-accounting physical). Prefix-tier
+        # reuse and running-request swap are tracked separately so their
+        # contributions can be told apart in the per-request CSV.
+        self.prefix_credit_pending = False  # num_computed_tokens holds an unscheduled prefix-hit credit
+        self.pending_cpu_load_tokens = 0    # CPU-tier hit tokens not yet loaded to the GPU
+        self.gpu_prefix_hit_tokens = 0
+        self.cpu_prefix_hit_tokens = 0
+        self.cpu_kv_load_bytes = 0          # prefix-tier CPU->GPU bytes (full cluster)
+        self.swap_state = None              # None | 'swapped' | 'deferred'
+        self.swapped_cpu_bytes = 0
+        self.preempt_count = 0
+        self.swap_out_count = 0
+        self.swap_out_bytes = 0
+        self.swap_in_bytes = 0
+        self.recompute_target_tokens = 0
+        self.recompute_count = 0
+        self.recomputed_tokens = 0
+        self.recompute_prefix_credit_pending = False
+
         # For agentic session tracking (informational, does not drive scheduling)
         self.session_id = None
         self.sub_request_index = None
@@ -177,6 +196,18 @@ class Request:
         self.oneshot_formula_redirect_compute_ms = geo.get('oneshot_formula_redirect_compute_ms', '')
         # <<< SPEC: redirect-on-capacity routing -----------------------------
 
+        # --- User mobility (opt-in via --mobility-mode; resolved in router.py
+        # ahead of the redirect-on-capacity policies above, and logged through
+        # separate fields so mobility cost is never conflated with the
+        # load-balancing kv_migration_*/redirect_capacity_reason/rerouted
+        # fields above). Default 'none' leaves every field below at its
+        # benign default. See experiments/2026-08-29-user-mobility. ---
+        self.mobility_action = geo.get('mobility_action', '')
+        self.mobility_source_instance = geo.get('mobility_source_instance', '')
+        self.mobility_target_instance = geo.get('mobility_target_instance', '')
+        self.mobility_kv_migration_ns = geo.get('mobility_kv_migration_ns', 0)
+        self.mobility_request_forward_ns = geo.get('mobility_request_forward_ns', 0)
+
         # --- KV-cache failover / migration simulation (pre-existing, unrelated to the spec above) ---
         failover = failover or {}
         self.failover_mode = failover.get('failover_mode', '')
@@ -252,6 +283,8 @@ class Request:
         self.queueing_before_ttft_ns = 0
         self.decode_queueing_ns = 0
         self.prefill_service_ns = 0
+        self.gpu_inference_ns = 0
+        self.pp_transfer_ns = 0
         self.decode_active_ns = 0
 
         # --- TTFT / completion timestamps and derived metrics ---
@@ -345,11 +378,12 @@ class Request:
     
     def is_prefill(self):
         """Check if request is still in prefill phase (has tokens left to compute)"""
-        return self.num_computed_tokens < self.original_input
+        return (self.num_computed_tokens < self.original_input
+                or self.num_computed_tokens < self.recompute_target_tokens)
 
 # class that manages batch of astra-sim
 class Batch:
-    def __init__(self, batch_id, model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, batch_time, kv_size, evict=0, load=0):
+    def __init__(self, batch_id, model, total_len, kv_len, q_list, k_list, num_prefill, num_decode, prefill_q_list, prefill_k_list, decode_k_list, batch_time, kv_size, evict=0, load=0, store_async=0):
         self.batch_id = batch_id
         self.model = model
         self.total_len = total_len
@@ -359,10 +393,14 @@ class Batch:
         self.fired = [] # systems that fired this batch
         self.requests = []
         self.end = []
+        self.gpu_compute_cycles_by_sys = {}
+        self.pp_comm_cycles_by_sys = {}
         # vllm
         self.kv_size = kv_size
         self.evict = evict
         self.load = load
+        # GPU->CPU write-through copy that overlaps with compute (per rank)
+        self.store_async = store_async
         # for attn prediction
         self.q_list = q_list
         self.k_list = k_list

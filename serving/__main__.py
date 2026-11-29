@@ -11,6 +11,7 @@ import subprocess
 import argparse
 import json
 import shutil
+import signal
 from time import time
 from collections import defaultdict
 
@@ -149,6 +150,121 @@ def _resolve_instance_dtype(instance, cli_dtype, dtype_to_bits):
     if dtype not in dtype_to_bits:
         raise ValueError(f"Unsupported dtype '{dtype}' for instance {instance.get('instance_id')}")
     return dtype
+
+
+def _write_kv_offload_summary(path, args, raw_cluster_config, schedulers):
+    """Per-instance CPU<->GPU KV counters plus analytical transfer-time estimates.
+
+    The estimates (latency + bytes / bandwidth per transfer) ignore queueing,
+    which ASTRA-Sim does model; they bound how much of each batch's time the
+    link alone could account for.
+    """
+    cpu_mem = raw_cluster_config["nodes"][0]["cpu_mem"]
+    bw = float(cpu_mem["mem_bw"])  # GB/s == bytes/ns
+    lat = float(cpu_mem.get("mem_latency", 0))
+    instances = []
+    for sched in schedulers:
+        row = {"instance_id": sched.instance_id, "node_id": sched.node_id}
+        row.update(sched.kv_offload_stats)
+        row.update(sched.memory.stats)
+        row["h2d_bytes"] = row["prefix_load_bytes"] + row["swap_in_bytes"]
+        row["d2h_bytes"] = row["prefix_store_bytes"] + row["swap_out_bytes"]
+        row["h2d_est_ns"] = row["h2d_transfers"] * lat + row["h2d_bytes"] / bw
+        row["d2h_est_ns"] = ((row["d2h_blocking_transfers"] + row["d2h_async_transfers"]) * lat
+                             + row["d2h_bytes"] / bw)
+        instances.append(row)
+    totals = {}
+    for key, value in instances[0].items():
+        if key in ("instance_id", "node_id"):
+            continue
+        totals[key] = sum(inst[key] for inst in instances)
+    totals["peak_npu_used_bytes_max"] = max(inst["peak_npu_used_bytes"] for inst in instances)
+    totals["peak_cpu_used_bytes_max"] = max(inst["peak_cpu_used_bytes"] for inst in instances)
+    requested = totals["prefill_requested_tokens"]
+    totals["cpu_hit_rate_pct"] = 100.0 * totals["cpu_hit_tokens"] / requested if requested else 0.0
+    totals["gpu_hit_rate_pct"] = 100.0 * totals["gpu_hit_tokens"] / requested if requested else 0.0
+    summary = {
+        "kv_transfer_accounting": args.kv_transfer_accounting,
+        "cpu_prefix_tier": args.cpu_prefix_tier,
+        "cpu_kv_swap": args.cpu_kv_swap,
+        "cpu_link_bw_gbytes_per_s": bw,
+        "cpu_link_latency_ns": lat,
+        "totals": totals,
+        "instances": instances,
+    }
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(summary, f, indent=2)
+
+
+def _capture_kv_stall_state(schedulers, router, current, completed_requests,
+                            waiting_request, astra_process):
+    """Read scheduler and memory state without mutating an active simulation."""
+    instances = []
+    for sched in schedulers:
+        memory = sched.memory
+        tree = getattr(memory, "npu_prefix_cache", None)
+        waiting = list(sched.request)
+        inflight = [req for batch in sched.inflight for req in batch.requests]
+        requests = {req.id: req for req in waiting + inflight}
+        details = []
+        for req in sorted(requests.values(), key=lambda item: item.id):
+            remaining = max(0, req.original_input - req.num_computed_tokens)
+            next_tokens = min(remaining, sched.max_num_batched_tokens) if req.is_prefill() else 1
+            need = (memory.prefix_reservation_bytes(req, next_tokens)
+                    if tree is not None else memory.get_block_kv([req], 1,
+                                                                 {req.id: next_tokens}))
+            details.append({
+                "id": req.id,
+                "computed_tokens": req.num_computed_tokens,
+                "next_scheduled_tokens": next_tokens,
+                "next_kv_need_bytes_per_rank": need,
+                "private_kv_bytes_per_rank": memory._private_kv_bytes.get(req.id, 0),
+                "inflight_kv_bytes_per_rank": memory._pending_kv_bytes.get(req.id, 0),
+                "evict": req.evict,
+                "swap_state": req.swap_state,
+                "prefix_locked": req._prefix_locked,
+                "preempt_count": req.preempt_count,
+                "inflight": any(req is running for running in inflight),
+                "arrival_time_ns": req.arrival,
+                "kv_ready_time_ns": req.kv_ready_time_ns,
+            })
+        instances.append({
+            "instance_id": sched.instance_id,
+            "gpu_capacity_bytes_per_rank": memory.npu_mem,
+            "gpu_used_bytes_per_rank": memory.npu_used,
+            "gpu_free_bytes_per_rank": memory.npu_mem - memory.npu_used,
+            "weight_bytes_per_rank": memory.weight,
+            "kv_ownership_bytes_per_rank": memory.kv_ownership_bytes(),
+            "locked_tree_bytes_per_rank": (memory.get_kv(tree.protected_size()) if tree else 0),
+            "evictable_tree_bytes_per_rank": memory.evictable_size(Device.NPU),
+            "waiting_requests": len(waiting),
+            "running_requests": len(inflight),
+            "inflight_batches": [{"batch_id": batch.batch_id,
+                                  "request_ids": [req.id for req in batch.requests]}
+                                 for batch in sched.inflight],
+            "preemptions": sched.kv_offload_stats["preemptions"],
+            "swap_outs": sched.kv_offload_stats["swap_outs"],
+            "swap_fallbacks": sched.kv_offload_stats["swap_fallbacks"],
+            "requests": details,
+        })
+    all_pending = getattr(router, "_pending_requests", [])
+    pending = all_pending[getattr(router, "_pending_idx", 0):]
+    future = [row.get("arrival_time_ns") for row in pending
+              if row.get("arrival_time_ns", 0) > current]
+    return {
+        "simulation_time_ns": current,
+        "completed_requests": completed_requests,
+        "waiting_request_flags": waiting_request,
+        "astra_pid": astra_process.pid,
+        "astra_running": astra_process.poll() is None,
+        "router_pending_requests": len(pending),
+        "future_arrival_count": len(future),
+        "next_future_arrival_ns": min(future) if future else None,
+        "deferred_sessions": len(getattr(router, "_deferred_sessions", {})),
+        "completion_wait_batches": sum(len(sched.inflight) for sched in schedulers),
+        "instances": instances,
+    }
 
 
 def _build_instance_runtime_configs(instances, args, dtype_to_bits):
@@ -447,6 +563,24 @@ def main():
                         help='logging verbosity: WARNING (minimal), INFO (per-iteration details), DEBUG (per-layer memory)')
     parser.add_argument('--kv-cache-dtype', type=str, choices=['auto', 'fp8'], default='auto',
                         help='KV cache data type: auto (use default profile.csv) or fp8 (use profile_fp8.csv, halves KV cache memory)')
+    parser.add_argument('--kv-transfer-accounting', type=str, choices=['legacy', 'physical'], default='legacy',
+                        help='legacy (default) keeps the original KV transfer charges; physical charges only '
+                        'bytes that really cross the CPU link: GPU prefix-cache drops are free, preempted '
+                        'requests keep their KV resident unless --cpu-kv-swap, CPU prefix-tier hits are '
+                        'loaded once, and GPU->CPU traffic uses its own queue (full-duplex link)')
+    parser.add_argument('--cpu-prefix-tier', action=argparse.BooleanOptionalAction, default=False,
+                        help='per-instance write-through CPU prefix-cache tier sized by cpu_mem.mem_size. '
+                        'GPU->CPU copies overlap compute; CPU->GPU loads block the batch. '
+                        'Requires --kv-transfer-accounting physical')
+    parser.add_argument('--cpu-kv-swap', action=argparse.BooleanOptionalAction, default=False,
+                        help='swap a preempted running request\'s KV to CPU memory and reload it on resume. '
+                        'Falls back to keeping the KV on the GPU when CPU memory is full. '
+                        'Requires --kv-transfer-accounting physical')
+    parser.add_argument('--kv-offload-summary-output', type=str, default=None,
+                        help='optional JSON path for per-instance CPU<->GPU KV transfer, eviction, '
+                        'preemption and memory-peak counters')
+    parser.add_argument('--kv-stall-diagnostic-output', type=str, default=None,
+                        help='write a read-only KV capacity snapshot on SIGUSR1')
     parser.add_argument('--network-backend', type=str, choices=['analytical', 'ns3'], default='analytical',
                         help='network simulation backend: analytical (fast, default) or ns3 (detailed, WIP)')
 
@@ -484,6 +618,18 @@ def main():
                         'geographic` (--gpus-output). Read-only input for --geographic-gpu-output coordinates')
 
     args = parser.parse_args()
+    physical_kv_accounting = args.kv_transfer_accounting == 'physical'
+    if (args.cpu_prefix_tier or args.cpu_kv_swap) and not physical_kv_accounting:
+        parser.error('--cpu-prefix-tier/--cpu-kv-swap require --kv-transfer-accounting physical')
+    if args.cpu_prefix_tier:
+        if args.enable_prefix_sharing or args.prefix_storage == 'CXL':
+            parser.error('--cpu-prefix-tier is a per-instance tier; it cannot be combined with '
+                         '--enable-prefix-sharing or --prefix-storage CXL')
+        if not args.enable_prefix_caching:
+            parser.error('--cpu-prefix-tier requires --enable-prefix-caching')
+        args.prefix_storage = 'CPU'
+    elif physical_kv_accounting and args.prefix_storage != 'None':
+        parser.error('--kv-transfer-accounting physical supports CPU prefix storage only via --cpu-prefix-tier')
     configure_graph_converter(args.graph_converter)
     configure_trace_io(args.trace_io)
     
@@ -519,8 +665,10 @@ def main():
     # ---------------------------------- Extract cluster config -----------------------------------
     cluster = build_cluster_config(
         astra_sim, args.cluster_config, build_enable_local_offloading, build_enable_attn_offloading,
-        inputs_root=run_paths.inputs_root, pp_size_override=args.pp_size)
+        inputs_root=run_paths.inputs_root, pp_size_override=args.pp_size,
+        duplex_cpu_link=physical_kv_accounting)
     num_nodes = cluster["num_nodes"]
+    configure_kv_transfer_devices(num_nodes if physical_kv_accounting else None)
     num_instances = cluster["num_instances"]
     instances = cluster["instances"]
     inst2node_mapping = cluster["inst2node_mapping"]
@@ -658,6 +806,10 @@ def main():
             cxl_mem,
             ep_size=instance.get("ep_total", 1),
             kv_cache_dtype=inst_cfg["kv_cache_dtype"],
+            site=instance.get("site"),
+            physical_kv_accounting=physical_kv_accounting,
+            cpu_prefix_tier=args.cpu_prefix_tier,
+            cpu_kv_swap=args.cpu_kv_swap,
         ))
 
     # Controller for astra-sim process communication
@@ -759,6 +911,18 @@ def main():
         universal_newlines=True,
         cwd=run_paths.inputs_root,
     )
+
+    if args.kv_stall_diagnostic_output:
+        diagnostic_path = _cluster_config_path(args.kv_stall_diagnostic_output)
+
+        def capture_stall_on_signal(signum, frame):
+            snapshot = _capture_kv_stall_state(
+                schedulers, router, current, req_cnt, waiting_request, p)
+            os.makedirs(os.path.dirname(diagnostic_path) or ".", exist_ok=True)
+            with open(diagnostic_path, "w") as stream:
+                json.dump(snapshot, stream, indent=2)
+
+        signal.signal(signal.SIGUSR1, capture_stall_on_signal)
 
     # DP group synchronization: defer trace generation until all members have scheduled
     # dp_groups maps dp_group_name -> list of instance_ids
@@ -1263,6 +1427,11 @@ def main():
         print(f"Saving each request's information to output file: {output_file}")
         for i in range(num_instances):
             schedulers[i].save_output(output_file, is_append=False if i == 0 else True)
+
+    if args.kv_offload_summary_output:
+        _write_kv_offload_summary(
+            _cluster_config_path(args.kv_offload_summary_output), args, raw_cluster_config, schedulers)
+        print(f"Saving KV offload summary to: {args.kv_offload_summary_output}")
 
     if args.routing_candidate_output:
         candidate_output = _cluster_config_path(args.routing_candidate_output)

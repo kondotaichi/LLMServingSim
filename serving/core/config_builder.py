@@ -302,7 +302,7 @@ def _apply_pp_size_override(nodes, pp_size_override):
 
 def build_cluster_config(astra_sim, cluster_config_path, enable_local_offloading=False,
                          enable_attn_offloading=False, inputs_root=None,
-                         pp_size_override=None):
+                         pp_size_override=None, duplex_cpu_link=False):
     cluster_config_path = f'../{cluster_config_path}' # move out from astra-sim folder
     
     try:
@@ -523,7 +523,9 @@ def build_cluster_config(astra_sim, cluster_config_path, enable_local_offloading
                 "memory-type": "PER_NODE_MEMORY_EXPANSION",
                 "mem-bw": cpu_mem["mem_bw"],
                 "mem-latency": cpu_mem["mem_latency"],
-                "num-devices": num_nodes
+                # duplex_cpu_link: devices [num_nodes, 2*num_nodes) carry the
+                # GPU->CPU direction (see trace_generator._d2h_loc)
+                "num-devices": num_nodes * 2 if duplex_cpu_link else num_nodes
             }
             # only one type of PIM memory config is supported for now
             if enable_attn_offloading:
