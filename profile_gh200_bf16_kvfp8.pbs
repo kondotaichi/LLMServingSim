@@ -1,0 +1,140 @@
+#!/bin/bash
+#PBS -N gh200-kvfp8-profile
+#PBS -q regular-g
+#PBS -W group_list=gj26
+#PBS -l select=1
+#PBS -l walltime=12:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+module load singularity
+unset CC CXX
+
+export SINGULARITYENV_CC=/usr/bin/gcc
+export SINGULARITYENV_CXX=/usr/bin/g++
+
+REPO="/work/gj26/b20122/llmservingsim-gh200/LLMServingSim"
+IMAGE="/work/gj26/share/sif/vllm_v0.26.0.sif"
+
+cd "$REPO"
+
+echo "========================================"
+echo "GH200 full profiling"
+echo "========================================"
+echo "Start time : $(date)"
+echo "Hostname   : $(hostname)"
+echo "PBS_JOBID  : ${PBS_JOBID}"
+echo "Repository : $(pwd)"
+echo "========================================"
+
+echo
+echo "===== Singularity ====="
+which singularity
+singularity --version
+
+echo
+echo "===== vLLM version ====="
+singularity exec --nv "$IMAGE" \
+  python3 -c 'import vllm; print("vLLM version:", vllm.__version__)'
+
+echo
+echo "===== GPU ====="
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+
+echo
+echo "===== Existing output, if any ====="
+find \
+  profiler/perf/GH200/meta-llama/Llama-3.1-8B-Instruct/bf16-kvfp8 \
+  -maxdepth 2 -type f -print 2>/dev/null || true
+
+echo
+echo "========================================"
+echo "Profiling start: $(date)"
+echo "========================================"
+
+singularity exec --nv "$IMAGE" \
+  python3 -m profiler profile meta-llama/Llama-3.1-8B-Instruct \
+    --hardware GH200 \
+    --tp 1 \
+    --dtype bfloat16 \
+    --kv-cache-dtype fp8 \
+    --max-num-batched-tokens 8192 \
+    --max-num-seqs 128 \
+    --attention-max-kv 16384 \
+    --attention-chunk-factor 2.0 \
+    --attention-kv-factor 2.0 \
+    --measurement-iterations 3 \
+    --skew-n-factor 2.0 \
+    --skew-pc-factor 2.0 \
+    --skew-kp-factor 2.0 \
+    --skew-kvs-factor 2.0
+
+echo
+echo "========================================"
+echo "Profiling command completed"
+echo "End time: $(date)"
+echo "========================================"
+
+echo
+echo "===== Generated files ====="
+
+find \
+  profiler/perf/GH200/meta-llama/Llama-3.1-8B-Instruct/bf16-kvfp8 \
+  -maxdepth 2 -type f -print
+
+echo
+echo "===== Profile range verification ====="
+
+singularity exec --nv "$IMAGE" python3 - <<'PY'
+import csv
+from pathlib import Path
+
+root = Path(
+    "profiler/perf/GH200/meta-llama/"
+    "Llama-3.1-8B-Instruct/bf16-kvfp8/tp1"
+)
+
+with open(root / "dense.csv") as handle:
+    rows = list(csv.DictReader(handle))
+print("dense max tokens:", max(int(row["tokens"]) for row in rows))
+
+with open(root / "per_sequence.csv") as handle:
+    rows = list(csv.DictReader(handle))
+print("per-sequence max:", max(int(row["sequences"]) for row in rows))
+
+with open(root / "attention.csv") as handle:
+    rows = list(csv.DictReader(handle))
+
+print(
+    "attention max prefill_chunk:",
+    max(int(row["prefill_chunk"]) for row in rows),
+)
+print(
+    "attention max n_decode:",
+    max(int(row["n_decode"]) for row in rows),
+)
+print(
+    "attention max kv_prefill:",
+    max(int(row["kv_prefill"]) for row in rows),
+)
+print(
+    "attention max kv_decode:",
+    max(int(row["kv_decode"]) for row in rows),
+)
+PY
+
+echo
+echo "===== Expected ====="
+echo "dense max tokens: 8192"
+echo "per-sequence max: 128"
+echo "attention max prefill_chunk: 8192"
+echo "attention max n_decode: 128"
+echo "attention max kv_prefill: 16384"
+echo "attention max kv_decode: 16384"
+
+echo
+echo "========================================"
+echo "GH200 full profiling finished successfully"
+echo "$(date)"
+echo "========================================"
