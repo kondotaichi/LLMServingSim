@@ -1,20 +1,11 @@
-# STEP 04 — CPU Offload妥当性検証
+# STEP 04 — Peak 6x予備比較
 
-## 目的
-シミュレータのオフロード動作と実機を比較する。
+STEP03後、実際の論文条件で seed1 の local_only / local_only_swap / kv_redirect_pp / kv_redirect_pp_swap を同じ修正版で比較。STEP02の機能確認は実機E2E精度の保証ではない。CPU Prefix tierは無効。既存再検証の入力をそのまま使い、ルータ方針・配置・ネットワーク・VRAMを保持。CPU転送はSTEP02Cと同じ350.5 GB/s・2650 ns。地域間stagingは従来値。
 
-## 依存関係
-STEP 00,01,02,03
+```bash
+S=experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_04_CPU_OFFLOAD_VALIDATION
+python3 "$S/../STEP_05_CPU_OFFLOAD_SIMULATION/scripts/run.py" --pilot
+python3 "$S/../scripts/summarize.py" "$S/results" --expected 4 --requests 600
+````
 
-## 作業項目
-Prefix cold/warm、Active Swap、Weight Offloadを別々に比較。実機側の方式・挙動を一致させる（未対応なら限界を明記）。TTFT、TPOT、転送bytes、GPU解放・復元量、回数を測定。PP2・地域間staging競合、C2Cキュー粒度、シミュレーション時刻LRUを確認し、必要な修正を行う。
-
-## 完了条件
-誤差・適用範囲・残る近似を報告し、本評価の条件を確定。
-
-## 成果物
-- 実行時に再現用 scripts/・configs/ を必要に応じて追加。
-- REPORT.md に実行コマンド、コード・入力・プロファイルの版、結果パス、結果・考察・残課題を記録。
-
-## 状態
-未着手。
+各600件完走、同一ID、転送統計、TTFT/TBT、VRAM待ち、Swap発動有無を確認。Routerの将来容量予約によりSwapが0回でも、その事実を報告し、設定を勝手に緩めない。必要なら実験条件を追加して別結果として扱う。未実行。

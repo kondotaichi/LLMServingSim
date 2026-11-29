@@ -1,20 +1,11 @@
-# STEP 05 — CPU Offload本評価
+# STEP 05 — Peak 6x本評価
 
-## 目的
-提案手法に対するCPUオフロードの性能・併用効果を比較する。
+STEP04通過後に既存6手法と local_only_swap / kv_redirect_pp_swap の8手法×3 seedsを同一コード・入力・物理会計で比較。CPU Prefix tierなし、BF16、RAN75%、GH200 8台、同じ配置・workload・通信・ルータ条件。max seq1024は既存条件だが実測profileの128超の利用は外挿として確認する。STEP04と出力先を分離。
 
-## 依存関係
-STEP 04
+```bash
+S=experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_05_CPU_OFFLOAD_SIMULATION
+python3 "$S/scripts/run.py" --seeds 1 2 3
+python3 "$S/../scripts/summarize.py" "$S/results" --expected 24 --requests 600
+````
 
-## 作業項目
-既存6手法と同一GPU数・入力・seed・RAN条件で比較。Local+Weight、Prefixのみ、Active Swapあり、Weight+KV、提案+Offloadを追加。PP/移送単体との比較も保持。負荷、VRAM、CPU容量、C2C帯域を必要な範囲で変化。無償Prefix配置に依存しない公平なcold/warm条件を揃える。
-
-## 完了条件
-平均/p95/p99 TTFT、TBT/TPOT、SLO、内訳、転送量、メモリ使用量を報告。優劣を先取りしない。
-
-## 成果物
-- 実行時に再現用 scripts/・configs/ を必要に応じて追加。
-- REPORT.md に実行コマンド、コード・入力・プロファイルの版、結果パス、結果・考察・残課題を記録。
-
-## 状態
-未着手。
+比較：local vs local+Swap、local+Swap vs 提案、提案 vs 提案+Swap。TTFT主指標、TBT・SLO・転送量・VRAM待ち・throughputを診断。seed別値と平均/標本SDを保存。Swapゼロなら現行ルータ下でオフロードが発動しないとの結果であり、オフロード一般の性能劣位とはしない。実機E2E未検証、CPU/地域間stagingの競合未モデル化。未実行。
