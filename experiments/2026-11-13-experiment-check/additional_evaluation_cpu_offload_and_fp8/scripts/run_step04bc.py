@@ -53,7 +53,6 @@ def main():
         extra = [
             "--max-num-seqs", "1024", "--request-routing-policy", "NEAREST_KV",
             "--gpu-backbone-bandwidth-gbps", "10.7", "--apn-fixed-propagation-ns", "300500",
-            "--intra-site-kv-propagation-ns", "50000", "--inter-site-kv-propagation-ns", "5000000",
             "--kv-staging-bandwidth-gbytes-per-s", "297.8", "--kv-staging-latency-ns", "2650",
             "--geographic-users-csv", str(users), "--geographic-gpus-csv", str(gpus),
             "--geographic-user-output", str(dest/"users.csv"),
