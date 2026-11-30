@@ -152,6 +152,23 @@ def _resolve_instance_dtype(instance, cli_dtype, dtype_to_bits):
     return dtype
 
 
+def _cpu_seed_only_prefix_counts(sched):
+    """Read-only CPU banks do not update the radix insertion statistics.
+
+    Use admitted GPU/CPU hit credits (the CPU credit is charged to H2D)
+    and all completed prompt tokens, including requests with zero hits.
+    """
+    requested = sum(req.original_input for req in sched.done)
+    gpu_hits = sched.kv_offload_stats["gpu_hit_tokens"]
+    cpu_hits = sched.kv_offload_stats["cpu_hit_tokens"]
+    if min(gpu_hits, cpu_hits) < 0 or gpu_hits + cpu_hits > requested:
+        raise RuntimeError(
+            f"Instance[{sched.instance_id}] invalid CPU seed hit counts: "
+            f"requested={requested}, GPU={gpu_hits}, CPU={cpu_hits}"
+        )
+    return requested, gpu_hits, cpu_hits
+
+
 def _write_kv_offload_summary(path, args, raw_cluster_config, schedulers):
     """Per-instance CPU<->GPU KV counters plus analytical transfer-time estimates.
 
@@ -167,6 +184,11 @@ def _write_kv_offload_summary(path, args, raw_cluster_config, schedulers):
         row = {"instance_id": sched.instance_id, "node_id": sched.node_id}
         row.update(sched.kv_offload_stats)
         row.update(sched.memory.stats)
+        if getattr(sched.memory, "cpu_seed_only", False):
+            requested, gpu_hits, cpu_hits = _cpu_seed_only_prefix_counts(sched)
+            row["prefill_requested_tokens"] = requested
+            row["gpu_hit_tokens"] = gpu_hits
+            row["cpu_hit_tokens"] = cpu_hits
         row["h2d_bytes"] = row["prefix_load_bytes"] + row["swap_in_bytes"]
         row["d2h_bytes"] = row["prefix_store_bytes"] + row["swap_out_bytes"]
         row["h2d_est_ns"] = row["h2d_transfers"] * lat + row["h2d_bytes"] / bw
@@ -1375,6 +1397,12 @@ def main():
     if any_prefix_caching:
         for i in range(num_instances):
             if not schedulers[i].enable_prefix_caching:
+                continue
+            if getattr(schedulers[i].memory, "cpu_seed_only", False):
+                requested, gpu_hits, cpu_hits = _cpu_seed_only_prefix_counts(schedulers[i])
+                total_requested_tokens += requested
+                total_npu_hit_tokens += gpu_hits
+                total_cpu_hit_tokens += cpu_hits
                 continue
             (temp_npu_a, temp_npu_b), (temp_cpu_a, temp_cpu_b) = schedulers[i].memory.return_prefix_info()
             if (not enable_prefix_sharing) and (prefix_storage != "None") and (temp_npu_a != temp_cpu_a):
