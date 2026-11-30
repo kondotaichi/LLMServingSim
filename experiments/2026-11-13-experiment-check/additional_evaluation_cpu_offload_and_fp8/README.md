@@ -6,6 +6,7 @@
 CPUオフロードを主評価（RQ1: VRAM空き待ちと転送コスト、RQ2: 地域間KV移送・拠点内PPとの比較・併用効果）、FP8は補足評価（RQ3: 量子化後の容量制約と提案手法の適用条件）とする。性能向上は仮説であり結果を先取りしない。
 
 ## 進行中の作業との分担
+- CPU追加評価は今回の範囲で一区切り（ユーザー報告のSTEP05主要8手法×3 seeds、STEP06 workload sensitivity seed1）。全13手法や混在条件の評価完了を意味しない。今後はFP8 KVのSTEP08を優先。
 - 既存評価の再検証は [re-evaluation](../re-evaluation/) で進行中。STEP 00は成果の受入・回帰基準の記録に限定し、同じ18 runを再実行しない。
 - FP8プロファイル取得は別チャットで進行中。STEP 06/07は成果物の受入・互換性確認・不足分の調整を担当し、重複ジョブや同時編集を避ける。
 - STEP 02の主要修正は e0964ca に反映済み。CPU Prefix tierとActive Swapの混在は未解決のため主評価から除外。実機E2E検証は別途必要。
@@ -23,11 +24,12 @@ Peak 6x、RAN VRAM 75%固定、GH200 8台（東京4・鹿児島4）、各GPU AI�
 | 実施済み（Swap/CPU read未発動） | [STEP 04: Peak 6x予備比較](STEP_04_CPU_OFFLOAD_VALIDATION/README.md) | seed 1の8手法とCPU Prefix tier追加2条件で比較可能性を確認。 | STEP 03 |
 | ローカル実行・機構確認済み | [STEP 04B: Active KV Swap](STEP_04B_ACTIVE_KV_SWAP/README.md) | Localの将来KV予約を緩和した条件でSwapとRecomputeを比較。 | STEP 04 |
 | ローカル実行・機構確認済み | [STEP 04C: CPU Prefix Offload](STEP_04C_CPU_PREFIX_OFFLOAD/README.md) | 事前生成済みPrefixのGPU/CPU配置を比較し、実H2Dを課金。 | STEP 04 |
-| 実行準備済み | [STEP 05: Peak 6x本評価](STEP_05_CPU_OFFLOAD_SIMULATION/README.md) | 既存6手法＋CPU Prefix配置＋厳格/緩和Swap・再計算の13手法×3 seeds（39 run）。最大4並列。PP2オフロード併用は追加検証。 | STEP 04B,04C |
+| 主要8手法×3 seeds完了（ユーザー報告） | [STEP 05: Peak 6x本評価](STEP_05_CPU_OFFLOAD_SIMULATION/README.md) | 既存6手法＋CPU Prefix配置＋厳格/緩和Swap・再計算の13手法×3 seeds（39 run）。最大4並列。PP2オフロード併用は追加検証。 | STEP 04B,04C |
+| seed1実施済み（ユーザー報告） | [STEP 06: Workload sensitivity](STEP_06_WORKLOAD_SENSITIVITY/README.md) | 到着負荷・到着間隔を変えた3条件×5手法。追加4x/5xは保留。 | STEP 05 |
 | 任意・後回し | [STEP 05B: Weight Offload](STEP_05B_WEIGHT_OFFLOAD/README.md) | 重みオフロードは別機構として検討。 | STEP 01 |
-| 別チャット進行中 | [STEP 06: BF16＋FP8 KVプロファイル受入](STEP_06_FP8_KV_PROFILE/README.md) | 別チャットで進行中のFP8プロファイルを受け入れ、利用可能性を検証する。 | なし（外部作業の成果待ち） |
+| 実測bundle受入済み・実環境check待ち | [STEP 06: BF16＋FP8 KVプロファイル受入](STEP_06_FP8_KV_PROFILE/README.md) | 別チャットで進行中のFP8プロファイルを受け入れ、利用可能性を検証する。 | なし（外部作業の成果待ち） |
 | 別チャット進行中 | [STEP 07: W8A8プロファイル受入・整備](STEP_07_FP8_W8A8_PROFILE/README.md) | 別チャットのFP8作業と連携し、W8A8構成を正しく扱う。 | 外部FP8作業（STEP 06とは独立に進行可） |
-| 未着手 | [STEP 08: FP8環境の容量制約評価](STEP_08_FP8_EVALUATION/README.md) | 量子化後も提案手法が有効となり得る条件を定量化する。 | STEP 00,06,07（取得済み構成から段階的に開始可） |
+| 実行準備済み | [STEP 08: FP8環境の容量制約評価](STEP_08_FP8_EVALUATION/README.md) | 量子化後も提案手法が有効となり得る条件を定量化する。 | STEP 00,06,07（取得済み構成から段階的に開始可） |
 | 未着手 | [STEP 09: 結果統合](STEP_09_FINAL_ANALYSIS/README.md) | RQ1〜RQ3の回答と研究発表用の図表を整理する。 | STEP 05,08 |
 
 ## 運用
