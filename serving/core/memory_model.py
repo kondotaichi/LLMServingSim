@@ -40,6 +40,7 @@ class MemoryModel():
         # CPU prefix tier whose GPU->CPU copies are charged asynchronously.
         self.physical_kv_accounting = physical_kv_accounting
         self.cpu_prefix_tier = cpu_prefix_tier
+        self.cpu_seed_only = False  # read-only warm-prefix bank, opt-in by Router
         self.pending_cpu_store_bytes = 0   # full-cluster bytes awaiting a GPU->CPU copy
         self._suppress_cpu_store_charge = False
         self.stats = {
@@ -422,7 +423,34 @@ class MemoryModel():
         # K & V multiply 2
         return 2 * self.kv_dim * seq * self.n_layer * self.kv_fp // self.num_npus
 
-    def seed_migrated_prefix(self, token_ids, prefix_len, mark_speculative=False):
+    def seed_local_cpu_prefix(self, token_ids, prefix_len):
+        """Supply an oracle precomputed prefix in CPU RAM, never in GPU VRAM.
+
+        Like the existing local GPU seed, preparation is outside the measured
+        request. Unlike that seed, H2D is charged by the ordinary scheduler.
+        This read-only bank never evicts or writes back: fail explicitly if the
+        supplied corpus does not fit rather than inventing missing KV.
+        """
+        if not self.cpu_seed_only or not self.cpu_prefix_tier:
+            raise RuntimeError('CPU seed requires the read-only CPU prefix bank')
+        prefix_len = min(max(0, int(prefix_len)), len(token_ids or []))
+        prefix_len = prefix_len // self.block_size * self.block_size
+        if not prefix_len:
+            return 0
+        resident = self.second_tier_prefix_cache.peek_prefix_length(token_ids[:prefix_len])
+        need = self.get_kv(prefix_len - resident) * self.num_npus
+        if need > self.avail_size(Device.CPU):
+            raise RuntimeError('Precomputed CPU prefix bank exceeds configured CPU capacity')
+        self._suppress_cpu_store_charge = True
+        try:
+            self.second_tier_prefix_cache.insert(token_ids[:prefix_len])
+            self.apply_kv_cache_events()
+        finally:
+            self._suppress_cpu_store_charge = False
+        self.stats['cpu_tier_seeded_tokens'] += prefix_len - resident
+        return prefix_len
+
+    def seed_migrated_prefix(self, token_ids, prefix_len, mark_speculative=False, safe_admission=False):
         """Install a migrated prefix in this instance's NPU prefix cache.
 
         This models KV-cache migration at block granularity. The simulator
@@ -462,6 +490,20 @@ class MemoryModel():
         need = self.get_kv(prefix_len - resident)
         if need > self.avail_size(Device.NPU):
             self.evict_prefix_cache(need - self.avail_size(Device.NPU), Device.NPU)
+        if safe_admission:
+            # Recheck in case an eviction removed part of the seeded prefix.
+            while True:
+                resident = self.npu_prefix_cache.peek_prefix_length(token_ids[:prefix_len])
+                need = self.get_kv(prefix_len - resident)
+                shortfall = need - self.avail_size(Device.NPU)
+                if shortfall <= 0:
+                    break
+                if shortfall > self.evictable_size(Device.NPU):
+                    raise RuntimeError('Warm prefix cannot fit after safe admission')
+                before = self.avail_size(Device.NPU)
+                self.evict_prefix_cache(shortfall, Device.NPU)
+                if self.avail_size(Device.NPU) <= before:
+                    raise RuntimeError('Warm prefix eviction made no progress')
         if need > self.avail_size(Device.NPU):
             raise RuntimeError(
                 f"[MemoryModel] [node={self.node_id},inst={self.instance_id}]: "
@@ -860,6 +902,8 @@ class MemoryModel():
         # Decrement old node's lock ref count, increment new node's lock ref count
         if not self.enable_prefix_caching:
             return
+        if self.cpu_seed_only and device == Device.CPU:
+            return
         before_cpu_store = self.pending_cpu_store_bytes
         
         if device == Device.NPU:
@@ -896,6 +940,8 @@ class MemoryModel():
 
     def cache_finished_req(self, req, device):
         if not self.enable_prefix_caching:
+            return
+        if self.cpu_seed_only and device == Device.CPU:
             return
         before_cpu_store = self.pending_cpu_store_bytes
         

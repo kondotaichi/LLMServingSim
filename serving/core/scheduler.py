@@ -787,7 +787,7 @@ class Scheduler:
             for req in evicted_req:
                 total_size += self.memory.get_total_kv(req) * self.num_npus
             
-            if self.prefix_storage is not None:
+            if self.prefix_storage is not None and not getattr(self.memory, 'cpu_seed_only', False):
                 storage_evict_size = (total_size - self.memory.avail_size(self.prefix_storage)) if total_size > self.memory.avail_size(self.prefix_storage) else 0
                 if storage_evict_size > 0:
                     self.memory.evict_prefix_cache(storage_evict_size, self.prefix_storage)

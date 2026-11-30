@@ -187,6 +187,8 @@ def _write_kv_offload_summary(path, args, raw_cluster_config, schedulers):
         "kv_transfer_accounting": args.kv_transfer_accounting,
         "cpu_prefix_tier": args.cpu_prefix_tier,
         "cpu_kv_swap": args.cpu_kv_swap,
+        "nearest_kv_admission_multiplier": args.nearest_kv_admission_multiplier,
+        "local_kv_seed_device": args.local_kv_seed_device,
         "cpu_link_bw_gbytes_per_s": bw,
         "cpu_link_latency_ns": lat,
         "totals": totals,
@@ -576,6 +578,10 @@ def main():
                         help='swap a preempted running request\'s KV to CPU memory and reload it on resume. '
                         'Falls back to keeping the KV on the GPU when CPU memory is full. '
                         'Requires --kv-transfer-accounting physical')
+    parser.add_argument('--nearest-kv-admission-multiplier', type=float, default=1.0,
+                        help='NEAREST_KV only: logical future KV admission budget multiplier (1 to 2); physical GPU pages unchanged')
+    parser.add_argument('--local-kv-seed-device', choices=['gpu', 'cpu'], default='gpu',
+                        help='NEAREST_KV only: place oracle warm prefix on GPU (default) or in a read-only CPU bank; charge actual H2D')
     parser.add_argument('--kv-offload-summary-output', type=str, default=None,
                         help='optional JSON path for per-instance CPU<->GPU KV transfer, eviction, '
                         'preemption and memory-peak counters')
@@ -619,6 +625,15 @@ def main():
 
     args = parser.parse_args()
     physical_kv_accounting = args.kv_transfer_accounting == 'physical'
+    if not 1.0 <= args.nearest_kv_admission_multiplier <= 2.0:
+        parser.error('--nearest-kv-admission-multiplier must be in [1, 2]')
+    if args.nearest_kv_admission_multiplier != 1.0 or args.local_kv_seed_device == 'cpu':
+        if args.request_routing_policy.upper() != 'NEAREST_KV' or not physical_kv_accounting or not args.enable_prefix_caching:
+            parser.error('Experimental admission/seed requires NEAREST_KV, physical accounting and prefix caching')
+    if args.local_kv_seed_device == 'cpu' and (not args.cpu_prefix_tier or args.cpu_kv_swap or args.nearest_kv_admission_multiplier != 1.0):
+        parser.error('CPU seed requires --cpu-prefix-tier, no Active Swap and strict admission')
+    if args.nearest_kv_admission_multiplier != 1.0 and args.cpu_prefix_tier:
+        parser.error('Overbooked admission and CPU prefix tier are separate experiments')
     if (args.cpu_prefix_tier or args.cpu_kv_swap) and not physical_kv_accounting:
         parser.error('--cpu-prefix-tier/--cpu-kv-swap require --kv-transfer-accounting physical')
     if args.cpu_prefix_tier:
@@ -840,7 +855,9 @@ def main():
                     proactive_kv_prewarm_top_k=args.proactive_kv_prewarm_top_k,
                     proactive_kv_prewarm_lookback_ns=args.proactive_kv_prewarm_lookback_ns,
                     proactive_kv_prewarm_cooldown_ns=args.proactive_kv_prewarm_cooldown_ns,
-                    proactive_kv_prewarm_eval_interval_ns=args.proactive_kv_prewarm_eval_interval_ns)
+                    proactive_kv_prewarm_eval_interval_ns=args.proactive_kv_prewarm_eval_interval_ns,
+                    nearest_kv_admission_multiplier=args.nearest_kv_admission_multiplier,
+                    local_kv_seed_device=args.local_kv_seed_device)
     # Power Modeling if enabled
     if power_modeling:
         power_model = PowerModel(power_configs)

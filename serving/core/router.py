@@ -108,6 +108,8 @@ class Router:
             proactive_kv_prewarm_lookback_ns=30_000_000_000.0,
             proactive_kv_prewarm_cooldown_ns=2_000_000_000.0,
             proactive_kv_prewarm_eval_interval_ns=200_000_000.0,
+            nearest_kv_admission_multiplier=1.0,
+            local_kv_seed_device='gpu',
     ):
         # SPEC: stored for NEAREST_MIGRATE (see _maybe_migrate_and_redirect below).
         self.gpu_backbone_bandwidth_gbps = gpu_backbone_bandwidth_gbps
@@ -200,6 +202,17 @@ class Router:
         self.decode_instances = len(self.decode_schedulers)
         self.req_num = req_num
         self.routing_policy = routing_policy.upper()
+        self.nearest_kv_admission_multiplier = float(nearest_kv_admission_multiplier)
+        self.local_kv_seed_device = local_kv_seed_device
+        if not 1.0 <= self.nearest_kv_admission_multiplier <= 2.0:
+            raise ValueError('NEAREST_KV admission multiplier must be in [1, 2]')
+        if (self.nearest_kv_admission_multiplier != 1.0 or local_kv_seed_device != 'gpu') and self.routing_policy != 'NEAREST_KV':
+            raise ValueError('Experimental admission/seed options require NEAREST_KV')
+        if local_kv_seed_device == 'cpu':
+            for sched in self.prefill_schedulers:
+                if not sched.memory.cpu_prefix_tier or sched.cpu_kv_swap or sched.pd_type is not None:
+                    raise ValueError('CPU seed experiment requires CPU prefix tier, no Active Swap, and no PD separation')
+                sched.memory.cpu_seed_only = True
         self.seed = seed
         self._rnd = random.Random(seed) if seed is not None else random
         self.prefill_rr_counter = 0
@@ -511,7 +524,18 @@ class Router:
         available_kv_bytes = max(0, kv_budget_bytes - projected_active_kv_bytes)
         max_num_seqs = int(sched.max_num_seqs)
         slot_available = running_reqs + reserved_slots < max_num_seqs
-        memory_available = required_kv_bytes <= available_kv_bytes
+        # Preserve physical pressure/available bytes for diagnostics. Only the
+        # opt-in nearest policy may overbook the *logical* future KV demand.
+        admission_available = available_kv_bytes
+        seed_fits = True
+        if getattr(self, 'routing_policy', None) == 'NEAREST_KV' and getattr(self, 'nearest_kv_admission_multiplier', 1.0) != 1.0:
+            admission_available = max(0, int(kv_budget_bytes * self.nearest_kv_admission_multiplier) - projected_active_kv_bytes)
+            # The warm-prefix oracle currently inserts at admission, not at
+            # scheduling. Do not allow that insertion to exceed physical VRAM.
+            prefix = max(0, min(int(req_data.get('reuse_prefix_toks', 0)), int(req_data.get('input_toks', 0))))
+            prefix = prefix // sched.memory.block_size * sched.memory.block_size
+            seed_fits = (sched.memory.get_kv(prefix) <= free_npu_bytes + sched.memory.evictable_size(Device.NPU))
+        memory_available = required_kv_bytes <= min(kv_budget_bytes, admission_available) and seed_fits
         capacity_pressure = (
             (projected_active_kv_bytes + required_kv_bytes) / kv_budget_bytes
             if kv_budget_bytes > 0 else float('inf')
@@ -530,6 +554,8 @@ class Router:
             'projected_active_kv_bytes': projected_active_kv_bytes,
             'kv_budget_bytes': kv_budget_bytes,
             'available_kv_bytes': available_kv_bytes,
+            'admission_available_kv_bytes': admission_available,
+            'seed_fits': seed_fits,
             'reserved_kv_bytes': reserved_kv_bytes,
             'reserved_slots': reserved_slots,
             'reserved_prefill_tokens': reserved_prefill_tokens,
@@ -689,7 +715,8 @@ class Router:
         kv_budget_bytes = snapshot['kv_budget_bytes']
         available_kv_bytes = snapshot['available_kv_bytes']
         slot_available = running_reqs < snapshot['max_num_seqs']
-        memory_available = required_kv_bytes <= available_kv_bytes
+        memory_available = (required_kv_bytes <= min(kv_budget_bytes, snapshot.get('admission_available_kv_bytes', available_kv_bytes))
+                            and snapshot.get('seed_fits', True))
 
         if slot_available and memory_available:
             return True
@@ -2277,7 +2304,12 @@ class Router:
                 req_data['input_hash_ids'] = input_hash_ids
 
             requested_prefix = int(failover.get('reuse_prefix_toks', 0))
-            reused_tokens = sched.memory.seed_migrated_prefix(input_hash_ids, requested_prefix)
+            if getattr(self, 'local_kv_seed_device', 'gpu') == 'cpu':
+                reused_tokens = sched.memory.seed_local_cpu_prefix(input_hash_ids, requested_prefix)
+            elif getattr(self, 'nearest_kv_admission_multiplier', 1.0) != 1.0:
+                reused_tokens = sched.memory.seed_migrated_prefix(input_hash_ids, requested_prefix, safe_admission=True)
+            else:
+                reused_tokens = sched.memory.seed_migrated_prefix(input_hash_ids, requested_prefix)
             reuse_bytes = sched.memory.get_kv(reused_tokens) * sched.num_npus
             failover.update({
                 '_kv_migration_applied': True,
