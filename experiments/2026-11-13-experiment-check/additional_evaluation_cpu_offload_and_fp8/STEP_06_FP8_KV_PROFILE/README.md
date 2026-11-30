@@ -17,4 +17,5 @@
 - REPORT.md に実行コマンド、コード・入力・プロファイルの版、結果パス、結果・考察・残課題を記録。
 
 ## 状態
-FP8プロファイル取得は別チャットで進行中。
+2026-11-30: GH200の実測 `bf16-kvfp8` bundleを受入。Q1はBF16重み＋FP8 KV。2026-11-29 05:32:53 UTC、vLLM 0.26.0、TP1。BF16と同じ最大8192 batch tokens、128 sequences、KV範囲16384。dense/attention/skew/skew_fit/per_sequenceあり。未取得samplerの32行はBF16対照と同じ既存fallbackを追記し、meta.yamlに元の測定blobと来歴を保存した。
+実環境でのloader/容量/移送量チェックは [STEP 08](../STEP_08_FP8_EVALUATION/README.md) のcheckで実施。W8A8とは区別する。
