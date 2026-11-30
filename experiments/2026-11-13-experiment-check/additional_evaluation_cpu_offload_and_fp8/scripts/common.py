@@ -3,7 +3,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[1]
 ROOT = next(p for p in BASE.parents if (p / "serving").is_dir())
 def rel(p): return str(p.resolve().relative_to(ROOT))
-def run(dest, config, dataset, count, extra, swap, sources=()):
+def run(dest, config, dataset, count, extra, swap, sources=(), cpu_prefix_tier=False):
     dest = dest.resolve()
     if dest.exists(): raise FileExistsError(f"Preserve or move existing run: {dest}")
     for p in [dataset, *sources]:
@@ -21,7 +21,11 @@ def run(dest, config, dataset, count, extra, swap, sources=()):
            "--kv-transfer-accounting", "physical",
            "--inputs-root", str(dest/"inputs"), "--output", str(dest/"requests.csv"),
            "--kv-offload-summary-output", str(dest/"kv_offload.json"), "--log-level", "WARNING"]
-    cmd += extra + (["--cpu-kv-swap"] if swap else [])
+    cmd += extra
+    if cpu_prefix_tier:
+        cmd += ["--cpu-prefix-tier"]
+    if swap:
+        cmd += ["--cpu-kv-swap"]
     (dest/"command.txt").write_text(shlex.join(cmd)+"\n")
     profile = ROOT/"profiler/perf/GH200/meta-llama/Llama-3.1-8B-Instruct/bf16"
     files = [cfg, dataset, *sources, *profile.rglob("*.csv"), *profile.rglob("*.yaml"), ROOT/"configs/model/meta-llama/Llama-3.1-8B-Instruct.json"]
