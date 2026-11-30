@@ -601,9 +601,25 @@ class Scheduler:
                     batch_req = batch_req[:-1]
                     batch_len -= 1
             
+            # Resume swapped decodes only after already resident work. A
+            # swapped request cannot be a D2H victim for a second time.
+            if self.physical_kv_accounting and self.cpu_kv_swap:
+                if any(req.swap_state == 'swapped' for req in batch_req):
+                    resident = [req for req in batch_req if req.swap_state != 'swapped'
+                                and (not req.is_prefill() or req._prefix_locked)]
+                    swapped = [req for req in batch_req if req.swap_state == 'swapped']
+                    waiting = [req for req in batch_req if req.swap_state != 'swapped'
+                               and req.is_prefill() and not req._prefix_locked]
+                    batch_req = resident + swapped + waiting
+                gen_req = [req for req in gen_req if req.swap_state != 'swapped']
+
             # ============ STEP 1.5: Lock prefix for scheduled requests ============
             newly_locked = set()
             for req in batch_req:
+                # Fit counts existing GPU hits as zero new allocation. They
+                # must not also be in evictable capacity while restoring KV.
+                if req.swap_state == 'swapped' and not req._prefix_locked:
+                    self.memory.match_swap_in_prefix(req)
                 # if req.is_prefill() and req.num_computed_tokens == 0:
                 if req.npu_last_node is not None and not req._prefix_locked:
                     self.memory.lock_prefix(req, Device.NPU)

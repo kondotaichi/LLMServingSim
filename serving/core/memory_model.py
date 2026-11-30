@@ -638,6 +638,8 @@ class MemoryModel():
         cannot hold the KV even after evicting unlocked CPU prefix-tier
         entries (the caller then keeps the KV resident on the GPU).
         """
+        if req.swap_state in ('swapped', 'swapping_out') or req.swapped_cpu_bytes:
+            raise RuntimeError(f"Request {req.id} already has a CPU swap allocation")
         full_bytes = self._block_aligned_kv(req.num_computed_tokens) * self.num_npus
         if self.cpu_prefix_tier and full_bytes > self.avail_size(Device.CPU):
             self.evict_prefix_cache(full_bytes - self.avail_size(Device.CPU), Device.CPU)
@@ -654,19 +656,27 @@ class MemoryModel():
         req._prefix_locked = False
         return full_bytes // self.num_npus
 
+    def match_swap_in_prefix(self, req):
+        """Match surviving GPU pages before the scheduler locks and fits them."""
+        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
+        result = self.npu_prefix_cache.match_prefix(tokens)
+        req.npu_last_node = result.last_device_node
+        return result.hit_length
+
     def swap_in(self, req):
         """Re-attach a swapped request. Returns per-rank CPU->GPU bytes.
 
         Blocks that survived on the GPU are re-locked and not reloaded.
         """
         self.trace_request_ownership(req, "swap_in_before")
-        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
-        res = self.npu_prefix_cache.match_prefix(tokens)
-        resident = res.hit_length
-        req.npu_last_node = res.last_device_node
-        if req.npu_last_node is not None:
-            self.npu_prefix_cache.inc_lock_ref(req.npu_last_node)
+        # The scheduler pins the surviving prefix before its fit check.
+        # Direct callers may still use swap_in without that preparation.
+        if not req._prefix_locked:
+            self.match_swap_in_prefix(req)
+            self.lock_prefix(req, Device.NPU)
             req._prefix_locked = True
+        tokens = (req.input_hash_ids + req.output_hash_ids)[:req.num_computed_tokens]
+        resident = self.npu_prefix_cache.peek_prefix_length(tokens)
         self._pending_h2d_cpu_bytes[req.id] = req.swapped_cpu_bytes
         self.trace_request_ownership(req, "swap_in_after")
         return self._block_aligned_kv(max(0, req.num_computed_tokens - resident))
