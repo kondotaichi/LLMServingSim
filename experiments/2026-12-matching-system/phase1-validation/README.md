@@ -355,3 +355,23 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/decode_awa
 ```
 
 results/gh200decode01 にREADME、比較CSV、metrics.json、report_decode_aware.pngを保存する。既存出力を上書きしない。正確な結果を見てから08の知見を含む名称に変更する。Step07を見て構築した候補の探索評価であるため、一般性の証明にはStep09の入力長（Decode用余裕）の対照実験が別途必要。
+
+### Step08結果（ユーザ実行報告）
+
+O=64のケース平均MAEはPP1/16 GB/sで5.872→1.224 ms、PP2/16 GB/sで4.965→2.637 ms、PP2/160 GB/sで4.701→2.374 ms。15ケース平均5.179→2.078 ms（59.9%削減）。O=1では従来モデルと一致。探索比較であるため未観測検証に進む。
+
+## Step09: 未観測の入力長での検証（gh200boundary01）
+
+GH200、B=4096、K=65536、PP1/2、C=12/36、O=1/64、16 GB/s・20us固定。L=960/1008の16ケースを独立実行し、Step07のL=1024の8ケースを参照としてのみ再利用する。係数・候補モデルはStep08から固定。LがBを割り切らないためv1の適用範囲外。対照予測は同じStep08パッキングモデルでDecodeを無視（O=1）し、候補は実際のOを入力する。Chunked Prefillは余剰予算に次の入力の一部を詰めるため、B−4Lは予約済みDecode予算ではない。O=1でも分割が生じ得る。この違いを含めて未観測評価する。ケース平均MAEに加え、ソート済み要求別サービス時間の分布MAEを比較する（同一ID対応ではない）。参照ケースは未観測指標から除外。
+
+Docker内:
+
+```bash
+D=experiments/2026-12-matching-system/phase1-validation/scripts
+python3 "$D/decode_boundary.py" prepare
+python3 "$D/decode_boundary.py" run --only p1_bw16_l960_o1_c12
+python3 "$D/decode_boundary.py" run
+python3 "$D/decode_boundary.py" analyze
+```
+
+results/gh200boundary01 にケース別README/図、キャンペーンREADME/図、analysis/comparison.csv/metrics.jsonを保存。構文、16ケース生成、KV十分性、トークン保存・予算制約確認済み。実sim未実行。
