@@ -132,16 +132,18 @@ def run(campaign, only, timeout):
         if (path / "attempt.json").exists():
             print(f"Skipping previously attempted {c['case_id']}; use a new campaign to retry")
             continue
+        # serving changes cwd to astra-sim and prefixes input paths with ../.
+        relative_path = path.relative_to(ROOT)
         cmd = [sys.executable, "-m", "serving",
-               "--cluster-config", str(path / "cluster.json"),
-               "--dataset", str(path / "workload.jsonl"),
+               "--cluster-config", str(relative_path / "cluster.json"),
+               "--dataset", str(relative_path / "workload.jsonl"),
                "--num-reqs", str(c["concurrency"]),
                "--max-num-seqs", "128", "--max-num-batched-tokens", str(c["batch_tokens"]),
                "--block-size", str(BLOCK), "--dtype", "bfloat16", "--kv-cache-dtype", "auto",
                "--request-routing-policy", "RR", "--enable-chunked-prefill",
                "--no-enable-prefix-caching", "--no-cpu-prefix-tier", "--no-cpu-kv-swap",
                "--network-backend", "analytical", "--run-id", f"matching-{uuid.uuid4().hex}",
-               "--output", str(path / "requests.csv"), "--log-level", "INFO"]
+               "--output", str(relative_path / "requests.csv"), "--log-level", "INFO"]
         result = {"command": cmd, "status": "started"}
         write_json(path / "attempt.json", result)
         with (path / "run.log").open("w") as log:
