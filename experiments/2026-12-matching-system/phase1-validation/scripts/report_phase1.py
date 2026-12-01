@@ -196,7 +196,7 @@ def campaign(path):
     doc += ["## 条件範囲","| 項目 | 値 |","|---|---|"]
     for k in ("pp","gpu_count","instance_count","batch_tokens","input_tokens","output_tokens","concurrency","effective_k","category"):
         values=sorted({str(x[k]) for x in cases if k in x})
-        if values: doc.append(f"| {k} | {\", \".join(values)} |")
+        if values: doc.append("| {} | {} |".format(k, ", ".join(values)))
     doc += [""]
     if coeff:
         doc += [f"alpha={coeff['alpha']}、gamma={coeff['gamma']} (ms/token)",""]
