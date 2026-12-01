@@ -315,3 +315,19 @@ python3 "$D/prefill_diagnostic.py" analyze gh200prefill01
 ```
 
 新規campaignのREADME、report_prefill_diagnostic.png、各ケースのREADME・図、analysis/prefill_diagnostic.csv/jsonを保存する。非clean・失敗は明示。既存の結果は診断CSV/JSON追加のみ。構文・ケース生成・十分なK・合成データでの時間分解を確認済み、実sim未実行。実行完了後に結果に応じて07のフォルダ名を決める。
+
+### gh200prefill01 結果（2026-12-01、ユーザ実行報告）
+
+30/30完了、非clean・分析失敗とも0。各群5ケースの平均Bias（予測−観測、ms）:
+
+| PP | 帯域 GB/s | O=1 | O=64 | O64−O1の観測Prefill増分 |
+|---|---:|---:|---:|---:|
+| 1 | 16 | +0.8730 | −5.1039 | 5.9769 |
+| 2 | 16 | −1.6674 | −4.9396 | 3.2722 |
+| 2 | 160 | −0.8080 | −4.0802 | 3.2722 |
+
+PP2の帯域変更による平均service短縮は0.8594 ms（Oによらず同じ）。C=2/4/8/12/36でそれぞれ0.878906/1.757812/0.878906/0.585937/0.195312 ms。初回Decode混在率のケース平均はO=1では0、O=64ではPP1 0.411111、PP2 0.222222（両帯域）。この条件では出力長による影響が帯域変更の影響より大きい。ただし平均Biasは誤差相殺を含み、個別精度やChunked Prefillの因果分解は未確認。
+
+重要：全ケースで pp_transfer_ns=0、gpu_inference_ns=prefill_service_ns、残差0。scheduler.pyには詳細GPU計算サイクルが無い場合batch_durをGPU計算として扱う互換経路が存在する。通信の無発生やbubbleゼロの根拠にはできず、帯域対照のservice差のみ使用する。既存gh200comp01の40ケース再診断も同じ計測制約（PP1 bias +1.9266 ms、PP2 −7.6084 ms、target/reference両方を平均するため旧targetのみの結果と区別）。
+
+純Prefillの現行比例式は維持。次は個別ケース・要求の分布と初回Prefill/Decodeトークン数を照合し、計算特性と分割バッチへの参加を分けて確認する。通信の詳細計測が必要な場合はController/ASTRA-Sim経路を調査する。現時点では係数再fitや補正項追加を行わない。
