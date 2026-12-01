@@ -2,6 +2,84 @@
 
 状態: 実行スクリプト準備済み、実シミュレーション未実行。
 
+## Phase 1で使用するTTFT定式化（STEP04 v1・床関数による等価表現）
+
+2026-12-01：実機検証から引き継いだモデルを再整理する。以下は**既存の予測器の等価な書き直しであり、新しいfitやモデル変更ではない**。smoke02、gh200held01、gh200multi01、gh200skew01、gh200comp01の予測はすべて同じ v1 を使用している。gh200cal01 は独立成分校正であり、smoke02の初期評価とGH200校正後の評価では係数のみ異なる。
+
+### 記号と適用条件
+
+| 記号 | 意味 |
+|---|---|
+| $P$ | PPステージ数（現行実装は1、2） |
+| $B$ | 1バッチのトークン予算 |
+| $L,O$ | 1リクエストの入力長、期待出力長 |
+| $C$ | 単一論理インスタンスへの同時到着要求数 |
+| $i$ | インスタンス内の名目処理順位（1〜C） |
+| $K$ | 論理KV Cache容量（tokens） |
+| $\alpha,\gamma_P$ | 独立校正したPrefill、容量待ちの係数（ms/token） |
+
+等長・同時到着・空のインスタンス、TP1、$L$ が $B$ を割り切る、KVブロック整合、非preemption、prefix再利用・KV移送なしを基本とする。
+
+### 名目バッチと3成分
+
+1バッチに収容できる名目要求数、先行バッチ数、自分のバッチのトークン数、KV収容数を以下で定義する。
+
+$
+H_B=\left\lfloor\frac{B}{L}\right\rfloor,\qquad
+q_i=\left\lfloor\frac{i-1}{H_B}\right\rfloor,\qquad
+b_i=\min(B,CL-q_iB),\qquad
+M=\left\lfloor\frac{K}{L+O}\right\rfloor.
+$
+
+$
+\boxed{
+\begin{aligned}
+T_{\mathrm{prefill},i}&\approx\alpha b_i,\\
+T_{\mathrm{weak},i}&\approx\frac{\alpha B}{P}q_i,\\
+T_{\mathrm{strong},i}&\approx\gamma_P(O-1)
+\left\lfloor\frac{i-1}{M}\right\rfloor,\\
+T_{\mathrm{TTFT},i}&\approx T_{\mathrm{prefill},i}+T_{\mathrm{weak},i}+T_{\mathrm{strong},i}.
+\end{aligned}
+}
+$
+
+床関数はバッチ境界とKV収容枠の境界を表す。特に順位 $i=1,\ldots,H_B$ の先行バッチ数は0であり、$i=H_B+1$ で初めて1となる。従来の $j_i=\lceil iL/B\rceil$ に対し、$L\mid B$ の条件下では $q_i=j_i-1$ が厳密に成立する。したがって、現行コードの ceiling 表現と上記 floor 表現は同じ予測値を返す。部分充填の最終バッチも $b_i$ で扱う。
+
+### 成分の定義とPPの効果
+
+- **Prefill**：自分の入力を処理するバッチの全ステージのサービス時間。理想的に均等分割されたPPでは各ステージの計算時間は $\alpha b_i/P$ だが、同じバッチは全 $P$ ステージを通過するため合計は $\alpha b_i$。このため現行式に明示的な $P$ は現れない。実際の通信・同期・ステージ不均衡により差が生じ得る。
+- **弱いQueueing**：KV容量が確保可能な状態で計算・スケジューリングの順番を待つ時間。理想PPで後続バッチの開始間隔は $\alpha B/P$ となり、PPのスループット改善はこの項に反映される。
+- **強いQueueing**：必要なKV容量を確保できないために待つ時間。実測の排反な分類では、処理中をPrefill、待機中にKV確保不能なら強いQueueing、その他の計算待ちを弱いQueueingとする（同時に制約が成立する場合は強い待ちを優先）。WANや独立した内部オーバーヘッドは別途扱う。現行の強い待ちの式は容量十分な対照からの追加Queueingで校正した近似であり、厳密な時刻別の排反計測とは異なる。
+
+### 旧Prefill makespan式との同値性
+
+実機STEP02Bの旧式は、満杯バッチが連続する場合のバースト全体のGPU Prefill makespanを予測するものだった。
+
+$
+T_{\mathrm{prefill,stream}}^{\mathrm{old}}
+=\left(\frac{CL}{B}+P-1\right)\frac{\alpha B}{P}.
+$
+
+$CL/B$ が整数の場合、最後の名目順位 $i=C$ に対して $q_C=CL/B-1$、$b_C=B$ なので、
+
+$
+\begin{aligned}
+T_{\mathrm{prefill,stream}}^{\mathrm{old}}
+&=\alpha B+\left(\frac{CL}{B}-1\right)\frac{\alpha B}{P}\\
+&=T_{\mathrm{prefill},C}+T_{\mathrm{weak},C}.
+\end{aligned}
+$
+
+つまり旧式で観測したPPによるmakespan短縮は現行式のPrefill＋弱いQueueingに保存されている。一般の満杯バッチでは $T_{\mathrm{prefill},i}+T_{\mathrm{weak},i}=(q_i+P)\alpha B/P$。旧式を個別Prefill項としてさらに弱いQueueingを加えると先行バッチ待ちを二重計上する。旧式との同値性は満杯バッチ・理想PP条件での最後の順位についてのものであり、部分充填や実際のスケジューリングを含む任意条件での同値性、平均TTFTとの同値性、または各成分の個別同値性を意味しない。
+
+実機で確認したPrefillの高いR²（PP1 0.9913 / PP2 0.9739）は旧stream makespanの評価であり、リクエスト単位のサービス時間のPP非依存性を直接保証しない。GH200独立校正の単一リクエストPrefillでは4096 tokensでPP1 82.444 ms、PP2 84.417 msだった。現行モデルは共通 $\alpha=0.02032981640625$ を使用し、$\gamma_1=5.651123858713064$、$\gamma_2=5.676767775784311$ を固定する。
+
+### 現在の検証上の注意
+
+シミュレータの prefill_service_ns はTTFTまでに参加したバッチのサービス時間を累積する。Decodeとの混在やChunked Prefillによる実際のバッチ分割は名目 $b_i$ と異なり得る。観測できる queueing_before_ttft_ns は弱・強の合計であり、既存のKV対照差分を厳密な排反時間として解釈しない。今後はまずKV十分・出力長1の純Prefill対照で、単一バッチのサービス時間、弱い待ち、全体makespanを区別して検証する。必要性が確認されるまで式・係数は変更しない。
+
+参照：[実機TTFTモデル総括](https://github.com/kondotaichi/pp_realmachine_check/blob/main/TTFT_MODEL_REPORT.md)、[STEP04](https://github.com/kondotaichi/pp_realmachine_check/blob/main/STEP_04_TTFT_MODEL_VALIDATION/README.md)、[現行予測器](../model/ttft_v1.py)。
+
 ## 条件
 
 GH200 / Llama-3.1-8B-Instruct / BF16 / TP1 / P=1,2 / B=4096 / L=1024 / O=64 / block=16 / max_num_seqs=128。各ケースは空の単一論理インスタンス、全要求時刻0、RR、prefix cache無効、KV移送なし、CPU prefix tier/active swap無効。PP通信は既存設定の16 GB/s, 20000 ns（両Pで同一の設定）。今回のネットワーク値は感度評価前の仮固定値であり、実機校正ではない。
