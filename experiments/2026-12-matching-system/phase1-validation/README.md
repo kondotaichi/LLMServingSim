@@ -440,8 +440,10 @@ Docker内:
 ```bash
 D=experiments/2026-12-matching-system/phase1-validation/scripts
 python3 "$D/axis_validation.py" prepare
-python3 "$D/axis_validation.py" run
+python3 "$D/axis_validation.py" run --workers 4
 python3 "$D/axis_validation.py" analyze
 ```
 
 results/gh200axes01/figures/report_{gpu,pp,batch,input,output,kv,skew,queue}.{png,pdf} に8枚の図（軸ごとのTTFT推移＋予測vs観測）を保存。README.md、analysis/comparison.csv、metrics.jsonに条件・誤差・分割有無を記録。図中の空マーカーは分割/不明/非cleanの注意点。実sim実行待ち。53ケース生成・一変数性・ブロック整合・割当件数を確認済み。
+
+並列実行: `--workers 4` で最大4ケース同時実行（省略時1）。run ID・出力先はケースごとに独立。prepare時のcommit整合性を維持するため、更新前にprepare済みなら新しいcampaign IDを使用する。4並列・一意run ID・試行済みスキップをmock subprocessで確認。実機Dockerでの並列動作は未確認。
