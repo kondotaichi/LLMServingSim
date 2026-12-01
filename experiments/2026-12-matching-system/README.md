@@ -67,7 +67,7 @@ GPUプロファイル:
 ## ディレクトリ構成（README以外は必要になった時点で作成）
 
 ```
-matching-system/
+experiments/2026-12-matching-system/
   README.md                  # 研究計画と進捗の正本
   model/                     # 外部予測器v1、校正係数、テスト
   phase1-validation/
