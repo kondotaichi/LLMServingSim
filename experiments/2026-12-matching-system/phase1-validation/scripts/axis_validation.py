@@ -204,10 +204,11 @@ def main():
     parser.add_argument("campaign",nargs="?",default="gh200axes01")
     parser.add_argument("--source",default="gh200cal01")
     parser.add_argument("--only");parser.add_argument("--timeout",type=int,default=600)
+    parser.add_argument("--workers",type=int,default=1,help="Maximum simultaneous simulator subprocesses")
     a=parser.parse_args();path=resolve_campaign(a.campaign)
     if a.action=="prepare":prepare_cases(path,resolve_campaign(a.source))
     elif a.action=="run":
-        coefficients(path);os.environ["MATCHING_TRACE_PREFILL"]="1";run(path,a.only,a.timeout)
+        coefficients(path);os.environ["MATCHING_TRACE_PREFILL"]="1";run(path,a.only,a.timeout,workers=a.workers)
     else:analyze(path)
 
 if __name__=="__main__":main()
