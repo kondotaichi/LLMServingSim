@@ -191,3 +191,14 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/components
 ```
 
 既存のanalysis/components.csv・component_metrics.json、および対照実験のanalysis/control_components.csv・component_pairs.csv・component_metrics.jsonを生成。実sim未実行。
+
+
+## 全キャンペーン・全ケースの結果レポート
+
+Docker内（Python 3.10+、Matplotlib）:
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/report_phase1.py
+```
+
+任意のキャンペーンだけ指定することも可能（例: gh200skew01 gh200comp01）。
+results/<campaign>/README.md と report_accuracy.png に条件、ケース平均散布図、cleanのみのMAE/RMSE/Bias/R²、ケース一覧を記録。各 case_id/README.md と report_accuracy.png に個別条件・順位分布・Prefill/Queueing比較を保存。校正点・PP選択・成分対照の追加図も対応。既存raw/analysisは変更せず、失敗や非cleanは明示。結果ディレクトリはgitignore済みのためローカル保存。実機係数の探索結果と校正データ自身への当てはまりは独立検証と区別する。個々の順位はID対応ではない。
