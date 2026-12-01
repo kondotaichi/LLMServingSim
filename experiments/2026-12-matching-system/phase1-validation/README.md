@@ -294,3 +294,24 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/campaign_p
 ```
 
 必要ならDocker内で report_phase1.py を再実行して見出しを更新し、Mac側で --apply --stage-reports を実行すると、README.md と report_*.png のみ明示的にステージする。コミット前に git status / git diff --cached --stat を確認する。raw CSV・ログ・係数等はローカル保存のまま。
+
+## Prefill誤差の切り分け（gh200prefill01）
+
+PP1ではgh200comp01の平均Prefill biasが+7.606 ms、gh200skew01の要求数加重biasは−0.343 ms（uniformは−8.731 ms）。PP2ではそれぞれ−7.608 ms、−12.847 ms。正負が条件で変化するので、単純な係数再fitは行わない。
+
+単一インスタンス、GH200、B4096/L1024、C=2/4/8/12/36、K=65536（両出力長で全系列のブロック丸め後容量を確保）、O=1/64。PP1とPP2の従来帯域16 GB/sに加え、PP2のみ160 GB/sを比較する。リンク遅延は20us固定。計30ケース。O=1は後続Decodeがなく、v1のL+Oブロック整合制約外なので、強いQueueingを使わずPrefill・弱いQueueingの等価式のみ外部予測する。Kは十分、alphaは独立校正済みの共通係数を固定。
+
+観測するのは prefill_service_ns, gpu_inference_ns, pp_transfer_ns, queueing_before_ttft_ns、first-token-ready時刻、初回バッチのPrefill/Decode token数。service−GPU−PP通信は残差であり、bubbleの厳密な測定ではない。通信時間は予測入力ではなく診断用。初回バッチの混在は後続チャンクの全履歴を表さない。既存gh200comp01のログも再解析可能。
+
+Docker内でリポジトリルートから:
+
+```bash
+D=experiments/2026-12-matching-system/phase1-validation/scripts
+python3 "$D/prefill_diagnostic.py" existing gh200comp01
+python3 "$D/prefill_diagnostic.py" prepare gh200prefill01
+python3 "$D/prefill_diagnostic.py" run gh200prefill01 --only p1_bw16_o1_c2
+python3 "$D/prefill_diagnostic.py" run gh200prefill01
+python3 "$D/prefill_diagnostic.py" analyze gh200prefill01
+```
+
+新規campaignのREADME、report_prefill_diagnostic.png、各ケースのREADME・図、analysis/prefill_diagnostic.csv/jsonを保存する。非clean・失敗は明示。既存の結果は診断CSV/JSON追加のみ。構文・ケース生成・十分なK・合成データでの時間分解を確認済み、実sim未実行。実行完了後に結果に応じて07のフォルダ名を決める。
