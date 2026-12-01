@@ -225,6 +225,10 @@ def main():
         p.error("Invalid campaign name")
     paths=[resolve_campaign(x) for x in a.campaign] if a.campaign else sorted(x.parent for x in ROOT.glob("*/cases.json"))
     for path in paths:
-        campaign(path)
+        if (path/"prefill_diagnostic.json").exists():
+            from prefill_diagnostic import analyze
+            analyze(path)
+        else:
+            campaign(path)
 if __name__=="__main__":
     main()
