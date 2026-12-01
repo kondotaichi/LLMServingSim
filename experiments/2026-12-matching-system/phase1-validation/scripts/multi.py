@@ -1,4 +1,5 @@
 """Phase 1B: balanced, fixed-allocation multi-instance GH200 validation."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import copy
 import csv
@@ -52,7 +53,7 @@ def prepare_multi(path,source,case_factory=multi_cases):
         raise ValueError("Profile/model mismatch")
     write_json(path/"frozen_coefficients.json",coeff)
     write_json(path/"frozen_coefficients_manifest.json",
-               dict(sha256=digest(path/"frozen_coefficients.json"),source=source.name))
+               dict(sha256=digest(path/"frozen_coefficients.json"),source=campaign_id(source)))
 
 
 def read_multi(c,folder):
@@ -150,7 +151,7 @@ def main():
     def path(s):
         if not s or not all(ch.isalnum() or ch in "-_" for ch in s):
             p.error("Invalid campaign label")
-        return EXP/"phase1-validation/results"/s
+        return resolve_campaign(s)
     target=path(a.campaign)
     if a.action=="prepare":
         prepare_multi(target,path(a.source))

@@ -1,5 +1,6 @@
 """Independent GH200 component calibration; never fit total TTFT."""
 
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import json
 import math
@@ -88,7 +89,7 @@ def fit(campaign, allow_clean_subset=False):
                for p, points in gamma_points.items()},
         alpha_by_pp={str(p):slope([(r["tokens"], r["observed_ms"]) for r in prefill if r["pp"] == p])
                      for p in (1, 2)},
-        source_campaign=campaign.name,
+        source_campaign=campaign_id(campaign),
         calibration_scope="common_clean_subset" if excluded_outputs else "all_cases",
         excluded_gamma_outputs=excluded_outputs,
         nonclean_cases=nonclean,
@@ -132,8 +133,8 @@ def evaluate(campaign, target):
             metrics[str(p)][key] = dict(n=len(errors), mae_ms=statistics.mean(map(abs, errors)),
                                          rmse_ms=math.sqrt(sse/len(errors)), bias_ms=statistics.mean(errors),
                                          r2=1-sse/sst if sst else None)
-    report = dict(target=target.name, calibration=campaign.name, rows=out, metrics=metrics)
-    write_json(campaign/f"evaluation_{target.name}.json", report)
+    report = dict(target=campaign_id(target), calibration=campaign_id(campaign), rows=out, metrics=metrics)
+    write_json(campaign/f"evaluation_{campaign_id(target)}.json", report)
     print(json.dumps(report, indent=2))
 
 
@@ -150,7 +151,7 @@ def main():
     def path(name):
         if not name or not all(ch.isalnum() or ch in "-_" for ch in name):
             parser.error("Campaign names must be simple labels")
-        return EXP/"phase1-validation/results"/name
+        return resolve_campaign(name)
     c = path(a.campaign)
     if a.action == "prepare":
         prepare(c, calibration_cases())

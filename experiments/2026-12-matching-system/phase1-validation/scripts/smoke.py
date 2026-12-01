@@ -1,5 +1,6 @@
 """Prepare, run and evaluate independent single-instance smoke cases."""
 
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import csv
 import hashlib
@@ -247,7 +248,7 @@ def main():
     args = parser.parse_args()
     if not args.campaign or not all(ch.isalnum() or ch in "-_" for ch in args.campaign):
         parser.error("Campaign must be a simple label")
-    path = EXP / "phase1-validation/results" / args.campaign
+    path = resolve_campaign(args.campaign)
     if args.action == "prepare":
         prepare(path)
     elif args.action == "run":

@@ -1,4 +1,5 @@
 """Plot actually observed held-out burst means; never reconstruct from metrics."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import csv
 import json
@@ -11,7 +12,7 @@ a=p.parse_args()
 if not a.campaign or not all(c.isalnum() or c in "-_" for c in a.campaign):
     p.error("Invalid campaign name")
 root=Path(__file__).resolve().parents[1]
-analysis=root/"results"/a.campaign/"analysis"
+analysis=resolve_campaign(a.campaign)/"analysis"
 with (analysis/"comparison.csv").open() as f:
     rows=list(csv.DictReader(f))
 metrics=json.loads((analysis/"metrics.json").read_text())

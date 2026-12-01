@@ -1,4 +1,5 @@
 """Validate fixed GH200 coefficients on previously unobserved cases."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import csv
 import json
@@ -52,7 +53,7 @@ def prepare_heldout(path, source):
         raise ValueError("Profile/model mismatch")
     write_json(path/"frozen_coefficients.json", coeff)
     write_json(path/"frozen_coefficients_manifest.json",
-               dict(sha256=digest(path/"frozen_coefficients.json"), source=source.name))
+               dict(sha256=digest(path/"frozen_coefficients.json"), source=campaign_id(source)))
 
 
 def coefficients(path):
@@ -114,7 +115,7 @@ def main():
     def path(s):
         if not s or not all(ch.isalnum() or ch in "-_" for ch in s):
             p.error("Campaign must be a simple label")
-        return EXP/"phase1-validation/results"/s
+        return resolve_campaign(s)
     target=path(a.campaign)
     if a.action=="prepare":
         prepare_heldout(target,path(a.source))

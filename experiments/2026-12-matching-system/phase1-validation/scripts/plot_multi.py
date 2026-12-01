@@ -1,4 +1,5 @@
 """Plot clean case means and PP selection from multi/skew analysis."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import csv
 import json
@@ -17,7 +18,7 @@ def main():
     a=p.parse_args()
     if not a.campaign or not all(c.isalnum() or c in "-_" for c in a.campaign):
         p.error("Invalid campaign label")
-    out=Path(__file__).resolve().parents[1]/"results"/a.campaign/"analysis"
+    out=resolve_campaign(a.campaign)/"analysis"
     rows=[r for r in read(out/"comparison.csv") if r["status"]=="clean"]
     metrics=json.loads((out/"metrics.json").read_text())
     pairs=read(out/"pp_pairs.csv")

@@ -1,4 +1,5 @@
 """Phase 1C: fixed unequal assignment, equal physical resources."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 from multi import EXP, prepare_multi, analyze, run, coefficients
 
@@ -29,7 +30,7 @@ def main():
     def path(s):
         if not s or not all(ch.isalnum() or ch in "-_" for ch in s):
             p.error("Invalid campaign label")
-        return EXP/"phase1-validation/results"/s
+        return resolve_campaign(s)
     target=path(a.campaign)
     if a.action=="prepare":
         prepare_multi(target,path(a.source),skew_cases)

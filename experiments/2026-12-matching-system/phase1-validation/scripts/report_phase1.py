@@ -3,6 +3,7 @@
 Read-only with respect to raw results and existing analysis; outputs use report_* names.
 Run in the simulator container (Python 3.10+, matplotlib).
 """
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import json
 import math
@@ -74,8 +75,8 @@ def coefficient(path):
         if digest(fp)!=load(path/"frozen_coefficients_manifest.json")["sha256"]:
             raise ValueError("Frozen coefficients changed")
         return load(fp),"独立校正・固定係数"
-    if path.name=="smoke02":
-        fp=path.parent/"gh200cal01"/"coefficients.json"
+    if campaign_id(path)=="smoke02":
+        fp=resolve_campaign("gh200cal01",path.parent)/"coefficients.json"
         if fp.exists():
             co=load(fp)
             if co["profile_hashes"]!=load(path/"provenance/inputs.json"):
@@ -152,8 +153,8 @@ def special(path,doc):
         ax.axhline(0,color="gray");ax.set(xlabel="Local concurrency",ylabel="Prediction - simulation (ms)");ax.legend()
         savefig(fig,path/"report_component_bias.png")
         doc += ["","## インスタンス別成分誤差","![成分誤差](report_component_bias.png)"]
-    if path.name=="smoke02":
-        old=path.parent/"gh200cal01"/"evaluation_smoke02.json"
+    if campaign_id(path)=="smoke02":
+        old=resolve_campaign("gh200cal01",path.parent)/"evaluation_smoke02.json"
         if old.exists():
             rr=load(old)["rows"]
             fitplot([dict(pp=r["pp"],sim=r["sim_ms"],pred=r["original_ms"],clean=r["status"]=="clean") for r in rr],path/"report_original_accuracy.png")
@@ -189,7 +190,7 @@ def campaign(path):
             fail.append((c["case_id"],str(e)))
             doc += ["状態: 分析不可",f"`{e}`"]
         (folder/"README.md").write_text("\n".join(doc)+"\n",encoding="utf-8")
-    doc=[f"# {path.name}：{NAMES.get(path.name,'Phase 1実験')}","",
+    doc=[f"# {path.name}：{NAMES.get(campaign_id(path),'Phase 1実験')}","",
          f"係数: {source}","",
          "GH200 / Llama-3.1-8B-Instruct / BF16 / TP1。等長・同時到着、prefix cache・CPU swapなし。ケース固有の条件は下表・各README参照。",
          f"計画 {len(cases)}、分析可能 {len(rows)}、clean {sum(r['clean'] for r in rows)}、分析不可 {len(fail)}。",""]
@@ -222,7 +223,7 @@ def main():
     a=p.parse_args()
     if any(not x or not all(ch.isalnum() or ch in "-_" for ch in x) for x in a.campaign):
         p.error("Invalid campaign name")
-    paths=[ROOT/x for x in a.campaign] if a.campaign else sorted(x.parent for x in ROOT.glob("*/cases.json"))
+    paths=[resolve_campaign(x) for x in a.campaign] if a.campaign else sorted(x.parent for x in ROOT.glob("*/cases.json"))
     for path in paths:
         campaign(path)
 if __name__=="__main__":

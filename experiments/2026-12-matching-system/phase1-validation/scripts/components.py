@@ -1,4 +1,5 @@
 """Component diagnostics: measured prefill and aggregate queue, matched KV controls."""
+from campaign_paths import resolve_campaign, campaign_id
 import argparse
 import csv
 import json
@@ -82,7 +83,7 @@ def prepare_controls(path,source):
     if coeff["profile_hashes"]!=json.loads((path/"provenance/inputs.json").read_text()):
         raise ValueError("Profile mismatch")
     write_json(path/"frozen_coefficients.json",coeff)
-    write_json(path/"frozen_coefficients_manifest.json",dict(sha256=digest(path/"frozen_coefficients.json"),source=source.name))
+    write_json(path/"frozen_coefficients_manifest.json",dict(sha256=digest(path/"frozen_coefficients.json"),source=campaign_id(source)))
 
 def analyze_controls(path):
     coeff=coefficients(path)
@@ -134,7 +135,7 @@ def main():
     def path(label):
         if not label or not all(ch.isalnum() or ch in "_-" for ch in label):
             p.error("Invalid campaign name")
-        return EXP/"phase1-validation/results"/label
+        return resolve_campaign(label)
     target=path(a.campaign)
     if a.action=="existing":
         existing(target)

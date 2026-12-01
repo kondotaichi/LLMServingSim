@@ -202,3 +202,17 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/report_pha
 
 任意のキャンペーンだけ指定することも可能（例: gh200skew01 gh200comp01）。
 results/<campaign>/README.md と report_accuracy.png に条件、ケース平均散布図、cleanのみのMAE/RMSE/Bias/R²、ケース一覧を記録。各 case_id/README.md と report_accuracy.png に個別条件・順位分布・Prefill/Queueing比較を保存。校正点・PP選択・成分対照の追加図も対応。既存raw/analysisは変更せず、失敗や非cleanは明示。結果ディレクトリはgitignore済みのためローカル保存。実機係数の探索結果と校正データ自身への当てはまりは独立検証と区別する。個々の順位はID対応ではない。
+
+
+## 実験結果フォルダの命名規則
+
+完了したキャンペーンは「実験順序-campaign ID-得られた知見」とする。実行準備時は従来どおり campaign ID のみで作成し、評価後に命名する。既存スクリプトは安定した campaign ID で検索し、旧名と番号付き名称の双方に対応。重複時は停止する。raw結果のgitignoreは維持。
+
+Macのリポジトリルート（Docker外）で:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/campaign_paths.py
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/campaign_paths.py --apply
+```
+
+必要ならDocker内で report_phase1.py を再実行して見出しを更新し、Mac側で --apply --stage-reports を実行すると、README.md と report_*.png のみ明示的にステージする。コミット前に git status / git diff --cached --stat を確認する。raw CSV・ログ・係数等はローカル保存のまま。
