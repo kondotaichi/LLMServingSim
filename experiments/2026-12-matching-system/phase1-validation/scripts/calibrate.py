@@ -36,7 +36,7 @@ def checked_compare(c, campaign, coefficients=None):
     return compare(c, rows, evictions, coefficients)
 
 
-def fit(campaign):
+def fit(campaign, allow_clean_subset=False):
     cases = json.loads((campaign / "cases.json").read_text())
     expected = list(calibration_cases())
     if len(cases) != len(expected) or any(
@@ -47,9 +47,26 @@ def fit(campaign):
     rows = {}
     for c in cases:
         r = checked_compare(c, campaign)
-        if r["status"] != "clean":
-            raise ValueError(f"Non-clean calibration case: {c['case_id']}")
         rows[c["case_id"]] = r
+
+    nonclean = [dict(case_id=r["case_id"], preempts=r["preempts"],
+                     swaps=r["swaps"], legacy_evictions=r["legacy_evictions"])
+                for r in rows.values() if r["status"] != "clean"]
+    excluded_outputs = sorted({
+        c["output_tokens"] for c in cases
+        if c["category"].startswith("gamma_") and rows[c["case_id"]]["status"] != "clean"
+    })
+    report = dict(nonclean=nonclean, excluded_gamma_outputs=excluded_outputs,
+                  gamma_outputs_used=[o for o in (128, 256, 512) if o not in excluded_outputs],
+                  case_observations=list(rows.values()))
+    write_json(campaign/"calibration_diagnostics.json", report)
+    print(json.dumps({k:v for k,v in report.items() if k != "case_observations"}, indent=2))
+    if any(rows[c["case_id"]]["status"] != "clean" for c in cases if c["category"] == "alpha"):
+        raise ValueError("Non-clean alpha case; calibration aborted")
+    if nonclean and not allow_clean_subset:
+        raise ValueError("Non-clean calibration cases; see calibration_diagnostics.json")
+    if len(report["gamma_outputs_used"]) < 2:
+        raise ValueError("Fewer than two common clean gamma output lengths; new calibration needed")
 
     prefill = []
     gamma_points = {"1": [], "2": []}
@@ -58,7 +75,7 @@ def fit(campaign):
         if c["category"] == "alpha":
             prefill.append(dict(pp=c["pp"], tokens=c["input_tokens"],
                                 observed_ms=r["sim_prefill_mean_ms"]))
-        elif c["category"] == "gamma_low":
+        elif c["category"] == "gamma_low" and c["output_tokens"] not in excluded_outputs:
             high = rows[c["case_id"].replace("_low", "_high")]
             # M=2, C=4 gives mean nominal wave index 0.5.
             x = (c["output_tokens"] - 1) * 0.5
@@ -72,6 +89,9 @@ def fit(campaign):
         alpha_by_pp={str(p):slope([(r["tokens"], r["observed_ms"]) for r in prefill if r["pp"] == p])
                      for p in (1, 2)},
         source_campaign=campaign.name,
+        calibration_scope="common_clean_subset" if excluded_outputs else "all_cases",
+        excluded_gamma_outputs=excluded_outputs,
+        nonclean_cases=nonclean,
         profile_hashes=json.loads((campaign/"provenance/inputs.json").read_text()),
         prefill_points=prefill, gamma_points=gamma_points,
     )
@@ -122,6 +142,8 @@ def main():
     parser.add_argument("action", choices=("prepare", "run", "fit", "evaluate"))
     parser.add_argument("campaign")
     parser.add_argument("--target")
+    parser.add_argument("--allow-clean-subset", action="store_true",
+                        help="Permit gamma fit on at least two common clean output lengths")
     parser.add_argument("--only")
     parser.add_argument("--timeout", type=int, default=600)
     a = parser.parse_args()
@@ -135,7 +157,7 @@ def main():
     elif a.action == "run":
         run(c, a.only, a.timeout)
     elif a.action == "fit":
-        fit(c)
+        fit(c, a.allow_clean_subset)
     else:
         evaluate(c, path(a.target))
 
