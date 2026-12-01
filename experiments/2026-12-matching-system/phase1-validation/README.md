@@ -396,3 +396,21 @@ python3 "$D/ideal.py" analyze
 ```
 
 results/gh200ideal01 にREADME、report_ideal.png、report_load_error.png、ケース別README・図、analysis/comparison.csv、metrics.jsonを保存する。既存campaignは上書きしない。実simはMac側で実行する。
+
+
+## Step11: KV容量によるPrefill補正（gh200capacity01）
+
+Step10は28/28完走、非clean・分割ログ不明0。高KV非分割10ケース/PPのTTFT MAEは1.084/1.014 ms、分割2ケース/PPでは5.096/3.053 ms。低KV2ケース/PPではPrefillが42.695/41.698 ms過大評価。これを受け、既存v1を保存したまま候補 [ttft_capacity.py](../model/ttft_capacity.py) を追加する。
+
+H=B/L、M=floor(K/(L+O))、H_eff=min(H,M)。M<HかつC>Mの場合のみ、名目KV波 w_i=floor((i-1)/M)、b_i=L*min(M,C-w_i*M) としてPrefill=alpha*b_iに置換する。最後の部分充填波も考慮する。その他の条件・弱いQueueing・強いQueueing・GH200係数はv1と同一。M>=Hで容量波とバッチ境界がずれる条件、連続到着、実際の逐次KV確保、Decode混在の詳細は未モデル化。M<HかつC>Hでは既存の弱い待ちとの相互作用が残りうるため、候補の総TTFTを必ず別評価し、改善を保証しない。
+
+Step10の28ケース（仮説形成）と既存gh200held01の24ケース（追加条件、今回の修正に対する完全な新規未観測ではない）をraw CSVから再評価する。シミュレーション不要。予測には事前条件のみを入力し、実際のバッチ情報は診断専用。source別・PP別・補正対象/非対象別にMAE/RMSE/Bias/R²・順位分布MAEを比較する。非cleanと失敗は明示。O=1の十分なKV対照は従来同様等価式。
+
+Docker内:
+
+```bash
+D=experiments/2026-12-matching-system/phase1-validation/scripts
+python3 "$D/capacity.py"
+```
+
+results/gh200capacity01 にREADME、report_capacity.png、analysis/comparison.csv、metrics.json、source/ケース別README・図を保存。既存結果を変更しない。補正は候補であり、総TTFTの結果を確認してから採否を決める。
