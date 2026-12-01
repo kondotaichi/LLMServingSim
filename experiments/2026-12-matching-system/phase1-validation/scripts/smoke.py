@@ -98,10 +98,11 @@ def prepare(campaign, case_list=None, config_factory=config_for):
         cluster, metadata = config_factory(case, memory_factory)
         write_json(path / "cluster.json", cluster)
         with (path / "workload.jsonl").open("w") as f:
-            for _ in range(case["concurrency"]):
-                f.write(json.dumps(dict(input_toks=case["input_tokens"],
-                                        output_toks=case["output_tokens"],
-                                        arrival_time_ns=0)) + "\n")
+            for i in range(case["concurrency"]):
+                row=dict(input_toks=case["input_tokens"], output_toks=case["output_tokens"], arrival_time_ns=0)
+                if "assigned_instances" in case:
+                    row["assigned_instance_id"]=case["assigned_instances"][i]
+                f.write(json.dumps(row) + "\n")
         case.update(metadata, cluster_sha256=digest(path / "cluster.json"),
                     workload_sha256=digest(path / "workload.jsonl"))
         manifest.append(case)
@@ -141,7 +142,7 @@ def run(campaign, only, timeout):
                "--num-reqs", str(c["concurrency"]),
                "--max-num-seqs", "128", "--max-num-batched-tokens", str(c["batch_tokens"]),
                "--block-size", str(BLOCK), "--dtype", "bfloat16", "--kv-cache-dtype", "auto",
-               "--request-routing-policy", "RR", "--enable-chunked-prefill",
+               "--request-routing-policy", c.get("routing_policy", "RR"), "--enable-chunked-prefill",
                "--no-enable-prefix-caching", "--no-cpu-prefix-tier", "--no-cpu-kv-swap",
                "--network-backend", "analytical", "--run-id", f"matching-{uuid.uuid4().hex}",
                "--output", str(relative_path / "requests.csv"), "--log-level", "INFO"]

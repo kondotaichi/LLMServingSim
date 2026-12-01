@@ -43,11 +43,11 @@ def multi_config(c, factory):
     return cluster,meta
 
 
-def prepare_multi(path,source):
+def prepare_multi(path,source,case_factory=multi_cases):
     coeff=json.loads((source/"coefficients.json").read_text())
     if any(coeff[k]!=v for k,v in FROZEN.items()):
         raise ValueError("Unexpected calibration coefficients")
-    prepare(path,multi_cases(),config_factory=multi_config)
+    prepare(path,case_factory(),config_factory=multi_config)
     if coeff["profile_hashes"]!=json.loads((path/"provenance/inputs.json").read_text()):
         raise ValueError("Profile/model mismatch")
     write_json(path/"frozen_coefficients.json",coeff)
@@ -65,21 +65,22 @@ def read_multi(c,folder):
     groups=[[] for _ in range(c["instance_count"])]
     for r in rows:
         idx=int(r["instance id"])
-        if (idx!=int(r["request id"])%c["instance_count"] or int(r["arrival"])!=0
+        if (idx!=(c["assigned_instances"][int(r["request id"])] if "assigned_instances" in c else int(r["request id"])%c["instance_count"]) or int(r["arrival"])!=0
             or int(r["input"])!=c["input_tokens"] or int(r["output"])!=c["output_tokens"]
             or int(r["scheduler_token_budget_at_first_schedule"])!=c["batch_tokens"]
             or int(r["TTFT"])<0 or int(r["TTFT"])!=int(r["simulator_ttft_ns"])):
             raise ValueError("Observed assignment or request configuration mismatch")
         groups[idx].append(r)
-    if any(len(g)!=c["expected_requests_per_instance"] for g in groups):
-        raise ValueError("Unequal assignment")
+    expected=c.get("instance_loads", [c["expected_requests_per_instance"]]*c["instance_count"])
+    if [len(g) for g in groups]!=expected:
+        raise ValueError("Unexpected assignment counts")
     return groups
 
 
-def analyze(path):
+def analyze(path,case_factory=multi_cases):
     coeff=coefficients(path)
     cases=json.loads((path/"cases.json").read_text())
-    expected=list(multi_cases())
+    expected=list(case_factory())
     if len(cases)!=len(expected) or any(any(c.get(k)!=v for k,v in e.items()) for c,e in zip(cases,expected)):
         raise ValueError("Unexpected manifest")
     results,instances,failures=[],[],[]
@@ -90,13 +91,13 @@ def analyze(path):
             evictions=(folder/"run.log").read_text().count("Eviction of the request")
             local=[]
             for idx,group in enumerate(groups):
-                r=compare(dict(c,concurrency=c["expected_requests_per_instance"]),group,evictions,coeff)
+                r=compare(dict(c,concurrency=len(group)),group,evictions,coeff)
                 local.append(dict(case_id=c["case_id"],instance_id=idx,pp=c["pp"],
                                   n=r["n"],status=r["status"],sim_ms=r["sim_mean_ms"],
                                   calibrated_ms=r["predicted_mean_ms"],preempts=r["preempts"],swaps=r["swaps"]))
             instances.extend(local)
-            sim=statistics.mean(r["sim_ms"] for r in local)
-            pred=statistics.mean(r["calibrated_ms"] for r in local)
+            sim=sum(r["sim_ms"]*r["n"] for r in local)/c["concurrency"]
+            pred=sum(r["calibrated_ms"]*r["n"] for r in local)/c["concurrency"]
             results.append(dict(**c,sim_ms=sim,calibrated_ms=pred,bias_ms=pred-sim,
                                 status="clean" if all(r["status"]=="clean" for r in local) else "nonclean",
                                 preempts=sum(r["preempts"] for r in local),swaps=sum(r["swaps"] for r in local),
@@ -104,22 +105,21 @@ def analyze(path):
         except (OSError,ValueError,KeyError,TypeError,IndexError) as e:
             failures.append(dict(case_id=c["case_id"],reason=str(e)))
     pairs=[]
-    for g in (2,4,8):
-        for m in (3,8):
-            for c in (g*2,g*4,g*6):
-                r=[x for x in results if (x["gpu_count"],x["pp1_slots"],x["concurrency"])==(g,m,c)]
-                if len(r)!=2 or any(x["status"]!="clean" for x in r):
-                    continue
-                a,b=sorted(r,key=lambda x:x["pp"])
-                if a["vram_bytes_per_rank"]!=b["vram_bytes_per_rank"]:
-                    raise ValueError("Unfair PP comparison")
-                pred=min(r,key=lambda x:x["calibrated_ms"])
-                oracle=min(r,key=lambda x:x["sim_ms"])
-                pairs.append(dict(gpu_count=g,pp1_slots=m,concurrency=c,
-                                  predicted_pp=pred["pp"],oracle_pp=oracle["pp"],
-                                  regret_ms=pred["sim_ms"]-oracle["sim_ms"],
-                                  predicted_delta_ms=b["calibrated_ms"]-a["calibrated_ms"],
-                                  sim_delta_ms=b["sim_ms"]-a["sim_ms"]))
+    keys=sorted({(x["gpu_count"],x["pp1_slots"],x["concurrency"],x["category"]) for x in results})
+    for g,m,c,category in keys:
+        r=[x for x in results if (x["gpu_count"],x["pp1_slots"],x["concurrency"],x["category"])==(g,m,c,category)]
+        if len(r)!=2 or any(x["status"]!="clean" for x in r):
+            continue
+        a,b=sorted(r,key=lambda x:x["pp"])
+        if a["vram_bytes_per_rank"]!=b["vram_bytes_per_rank"]:
+            raise ValueError("Unfair PP comparison")
+        pred=min(r,key=lambda x:x["calibrated_ms"])
+        oracle=min(r,key=lambda x:x["sim_ms"])
+        pairs.append(dict(gpu_count=g,pp1_slots=m,concurrency=c,category=category,
+                          predicted_pp=pred["pp"],oracle_pp=oracle["pp"],
+                          regret_ms=pred["sim_ms"]-oracle["sim_ms"],
+                          predicted_delta_ms=b["calibrated_ms"]-a["calibrated_ms"],
+                          sim_delta_ms=b["sim_ms"]-a["sim_ms"]))
     out=path/"analysis"
     out.mkdir(exist_ok=True)
     for name,rows in (("comparison",results),("instances",instances),("pp_pairs",pairs)):
@@ -132,6 +132,8 @@ def analyze(path):
                 nonclean=[r["case_id"] for r in results if r["status"]!="clean"],
                 metrics={str(p):summarize([r for r in results if r["pp"]==p and r["status"]=="clean"]) for p in (1,2)},
                 pp_selection=dict(n=len(pairs),matches=sum(r["predicted_pp"]==r["oracle_pp"] for r in pairs),
+                                  oracle_counts={str(p):sum(r["oracle_pp"]==p for r in pairs) for p in (1,2)},
+                                  predicted_counts={str(p):sum(r["predicted_pp"]==p for r in pairs) for p in (1,2)},
                                   mean_regret_ms=statistics.mean(r["regret_ms"] for r in pairs) if pairs else None))
     write_json(out/"metrics.json",report)
     print(json.dumps(report,indent=2))

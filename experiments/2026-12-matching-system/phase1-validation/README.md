@@ -143,3 +143,35 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/multi.py a
 ```
 
 results/gh200multi01/analysis/ に comparison.csv / instances.csv / pp_pairs.csv / metrics.json を保存。固定係数・profile hashを検査。モデル本体と既存実験の出力は変更なし。ケース生成・mock memoryでの容量公平性・合成CSVでのRR割当検査は成功。実sim未実行。
+
+
+## Phase 1B 結果（2026-12-01、ユーザ実行報告）
+
+36/36完走、非clean/失敗0。固定係数でケース平均を評価。
+
+| PP | n | R² | MAE [ms] | RMSE [ms] | Bias [ms] |
+|---|---:|---:|---:|---:|---:|
+|1|18|0.990935|5.778603|7.821504|-2.463764|
+|2|18|0.902543|4.887533|5.805074|-4.887533|
+
+PP選択18/18一致、mean regret 0 ms。ただし実際に両PPが選ばれたかは内訳を確認するまで未確定。集計値はユーザ報告に基づく。個別データはMacのresultsに存在。
+
+Mac repo rootで（Matplotlibが必要、Dockerでも導入済みなら可）:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/plot_multi.py gh200multi01
+```
+
+analysis/predicted_vs_simulated.png、pp_selection.pngを保存し、oracle/predictedのPP別選択数を出力する。
+
+## Phase 1C: 固定負荷偏在
+
+8 GPU、48要求、PP1/2、PP1換算M=3/8、B=4096/L=1024/O=64、固定係数。均等[6,6,6,6,6,6,6,6]、中[12,12,4,4,4,4,4,4]、強[18,18,2,2,2,2,2,2]をPP1のホームGPU負荷とし、PP2では隣接2GPUの負荷を合算する。全12ケース。NEARESTに事前指定IDを渡すだけで、リダイレクト・KV移送なし。予測に実測割当を流用せず、事前割当との一致を検査する。ケース平均は要求数加重。非cleanは別扱い。通信設定はPhase 1Bと同一。実sim未実行。
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py prepare gh200skew01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py run gh200skew01 --only moderate_m3_pp1
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py run gh200skew01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py analyze gh200skew01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/plot_multi.py gh200skew01
+```
