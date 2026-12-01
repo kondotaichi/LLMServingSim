@@ -414,3 +414,34 @@ python3 "$D/capacity.py"
 ```
 
 results/gh200capacity01 にREADME、report_capacity.png、analysis/comparison.csv、metrics.json、source/ケース別README・図を保存。既存結果を変更しない。補正は候補であり、総TTFTの結果を確認してから採否を決める。
+
+
+## Step11 final: 8軸の一変数対照評価（gh200axes01）
+
+ゼミ報告用に、従来の複数因子が同時に変化する比較とは独立した53ケースを追加する。予測器はStep11の ttft_capacity.py、固定GH200係数。シミュレータは独立、fitなし。GPU種類はGH200固定（RTX5090は別実機検証）。新規環境への結果の外挿はしない。
+
+| 軸 | 変化させる値 | その他の固定条件（各系列内） | ケース数 |
+|---|---|---|---:|
+| GPU台数 | 1/2/4/8 | PP1、総C8、L512、O64、B4096、論理K65536、均等 | 4 |
+| PP数 | 1/2 | 単一インスタンス、論理K65536、L1024、B4096、O1/C8またはO64/C4 | 4 |
+| B | 2048/4096/8192 | PP別、L1024、O1、C8、K65536 | 6 |
+| L | 512/1024/2048 | PP別、B8192、O64、C4、K65536 | 6 |
+| O | 1/64/128/256（高KV）; 64/128/256（低KV） | PP別、B4096、L512、高KV K65536/C4、低KV K2304/C8 | 14 |
+| K | 1088/2176/4352/8704 | PP別、B4096、L1024、O64、C4 | 8 |
+| 負荷分布 | 均等/中偏在/強偏在 | G8、PP1、総C16、L512、O64、B4096、K65536/instance | 3 |
+| Queueing | none/weak/strong/both | PP別、B4096、L1024、O64、C3/8 × K2176/8704の2×2対照 | 8 |
+
+全ケース同時到着、BF16、TP1、PP通信16 GB/s/20us、prefix再利用/移送なし。PP数による比較は同一論理KV容量・単一インスタンスを固定するため、GPU数と物理VRAM設定は従属的に変化する。総GPU数固定のPP選択比較はStep04/05の別評価。GPU台数比較は総要求数固定なので局所負荷が台数に従って変化する。負荷分布は [2]*8、[4,4,2,2,1,1,1,1]、[8,2,1,1,1,1,1,1]。Queueingカテゴリは独立変数ではなく名目分類であり、C/Kの2軸を組み合わせる。Bの比較は純Prefillを用いることでDecode混在を回避する（O64でのB効果を直接検証するものではない）。
+
+予測は事前の各インスタンスC/Kを用い、全ユーザで加重平均。観測は独立simulator TTFT、同一ID対応ではなく局所順位分布MAEも保存する。バッチ分割をログで監査し、clean/unsplitのみの指標と全clean指標を併記。分割・非clean・失敗を隠さない。各軸のケース平均MAE/RMSE/Bias/R²を保存し、nが少ない場合や観測範囲が狭い場合はR²を主張の根拠にしない。各曲線は固定条件が異なる系列を別表示する。
+
+Docker内:
+
+```bash
+D=experiments/2026-12-matching-system/phase1-validation/scripts
+python3 "$D/axis_validation.py" prepare
+python3 "$D/axis_validation.py" run
+python3 "$D/axis_validation.py" analyze
+```
+
+results/gh200axes01/figures/report_{gpu,pp,batch,input,output,kv,skew,queue}.{png,pdf} に8枚の図（軸ごとのTTFT推移＋予測vs観測）を保存。README.md、analysis/comparison.csv、metrics.jsonに条件・誤差・分割有無を記録。図中の空マーカーは分割/不明/非cleanの注意点。実sim実行待ち。53ケース生成・一変数性・ブロック整合・割当件数を確認済み。
