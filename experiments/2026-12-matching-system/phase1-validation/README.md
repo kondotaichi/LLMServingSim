@@ -67,3 +67,34 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/calibrate.
 ```
 
 校正値・観測点は coefficients.json、再比較は evaluation_smoke02.json に保存。実機の固定係数は不変。校正スクリプトの構文と18ケース条件・fit関数・係数指定をPythonで確認済み、実シミュレーション未実行。
+
+## GH200校正後のsmoke02結果（2026-12-01、ユーザ実行報告）
+
+alpha=0.02032981640625、gamma1=5.651123858713064、gamma2=5.676767775784311 ms/token。O=512低容量条件は両PPでlegacy evictionが各1回発生したため、O=128/256の共通cleanペアだけでgammaを暫定校正。純prefillは6ケース全て採用。
+
+| P | R² | MAE [ms] | RMSE [ms] | bias [ms] |
+|---|---:|---:|---:|---:|
+| 1 | 0.9799949234 | 12.0643 | 17.0925 | 12.0643 |
+| 2 | 0.9877699697 | 11.1377 | 13.4732 | 7.1576 |
+
+[校正後の散布図](figures/smoke02_calibrated_fit.png)・[比較データ](figures/smoke02_calibrated.csv)（ユーザの出力から転記、8バースト平均）。作図: python3 phase1-validation/scripts/plot_smoke.py（本実験ディレクトリから、Matplotlibが必要）。これは観測済み探索ケースであり、新規評価の代替ではない。
+
+## 係数固定の未観測条件（heldout.py）
+
+| B | L | O | 低KでのM | 高KでのM |
+|---:|---:|---:|---:|---:|
+| 2048 | 512 | 128 | 2 | 7 |
+| 8192 | 2048 | 64 | 3 | 7 |
+| 8192 | 1024 | 256 | 3 | 11 |
+
+各条件でPP1/2×4名目領域、計24ケース。none/strongとweak/bothはそれぞれ同じCでKだけ変える対照。smoke02・校正ケースと同一条件なし。B=8192はGH200プロファイルのsweep上限以内。既存係数をコピーしてhash固定し、再fitせず、失敗・非cleanも別に集計する。
+
+Docker内のrepo rootで:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/heldout.py prepare gh200held01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/heldout.py run gh200held01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/heldout.py analyze gh200held01
+```
+
+24ケースの重複検査、名目Queueing領域と集計関数の確認済み。実シミュレーション未実行。
