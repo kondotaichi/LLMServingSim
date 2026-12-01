@@ -375,3 +375,24 @@ python3 "$D/decode_boundary.py" analyze
 ```
 
 results/gh200boundary01 にケース別README/図、キャンペーンREADME/図、analysis/comparison.csv/metrics.jsonを保存。構文、16ケース生成、KV十分性、トークン保存・予算制約確認済み。実sim未実行。
+
+
+## Step10: 理想環境とバッチ跨ぎの対照評価（gh200ideal01）
+
+[Step09の方針](STEP09_IDEAL_ENVIRONMENT.md)に従い、まず単一論理インスタンスで探索軸を限定する。GH200 / TP1 / PP1,2 / B4096 / L512,1024 / O1,64 / K65536 / PP帯域16 GB/s・20us固定。H=B/LとしてC=H/2,H,3Hの24ケースを実行する。さらにO64、C=H、M=H/2の低KV対照4ケースを追加し、計28ケースとする。低KVは高KVの分割比較とは別集計する。
+
+C=H/2,Hの高KVでは全入力が最初のバッチに収まる想定。C=3HかつO1は複数バッチだが要求単位の分割なしを想定し、O64ではDecode混在による分割が起こり得る。実際の分割有無は環境変数 MATCHING_TRACE_PREFILL=1 のときだけ出力されるschedulerの計測専用INFOログで、要求ごとのPrefillチャンク数と入力トークン総和を検査する。ログ欠落・不整合はunknownとして別集計。スケジューリングやTTFT計算には変更を加えない。分割有無を予測に入力しない。
+
+予測は既存v1・固定GH200係数。O1ではブロック整合制約外のため十分なKVを確認し、等価なPrefill/弱いQueueing式に強いQueueing=0を加える。総TTFT・Prefill・Queueing合計のケース平均MAE、RMSE、R²、biasと順位分布MAEを評価する。誤差増大は仮説であり、結果に基づいて判断する。低KVの非clean例や失敗も記録する。複数GPUインスタンスのマッチングは次段階。
+
+Docker内でリポジトリルートから:
+
+```bash
+D=experiments/2026-12-matching-system/phase1-validation/scripts
+python3 "$D/ideal.py" prepare
+python3 "$D/ideal.py" run --only p1_l512_o64_half
+python3 "$D/ideal.py" run
+python3 "$D/ideal.py" analyze
+```
+
+results/gh200ideal01 にREADME、report_ideal.png、report_load_error.png、ケース別README・図、analysis/comparison.csv、metrics.jsonを保存する。既存campaignは上書きしない。実simはMac側で実行する。
