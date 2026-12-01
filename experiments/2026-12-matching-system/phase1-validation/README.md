@@ -175,3 +175,19 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py ru
 python3 experiments/2026-12-matching-system/phase1-validation/scripts/skew.py analyze gh200skew01
 python3 experiments/2026-12-matching-system/phase1-validation/scripts/plot_multi.py gh200skew01
 ```
+
+
+## Phase 1C 結果（ユーザ実行報告）
+12/12完了、非clean/失敗0。PP1 R²=0.997140、MAE=10.7848 ms、bias=-8.3373 ms。PP2 R²=0.800015、MAE=17.4724 ms、bias=-17.4724 ms。PP選択6/6、oracle PP1=1/PP2=5、regret=0。R²の比較は分布幅に依存。
+
+## 成分別診断
+既存ログの prefill_service_ns と queueing_before_ttft_ns は直接観測。弱/強の内訳は直接観測されない。最初に既存の各インスタンスで予測Prefill・弱/強合計と観測値を比較し、TTFTの加法閉包を確認する。次に各局所C・P・Kの重複を除いた単一インスタンスの対照実験を用意。同じB/L/O/C/PでKのみ変更し、referenceでは全要求の最終長を収容するK以上を確保する。reference queueを弱い待ちの操作的推定量、target queue - reference queueをKV容量制約による増分と定義。相互作用を含む差分であり、各リクエストの待ちの厳密な因果分解ではない。負の差分も保存。係数固定、非cleanペアは除外、Prefill差も出力。単一インスタンスのtargetと元の複数インスタンスの観測を比較可能。
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/components.py existing gh200skew01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/components.py prepare gh200comp01 --source gh200skew01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/components.py run gh200comp01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/components.py analyze gh200comp01
+```
+
+既存のanalysis/components.csv・component_metrics.json、および対照実験のanalysis/control_components.csv・component_pairs.csv・component_metrics.jsonを生成。実sim未実行。
