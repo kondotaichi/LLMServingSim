@@ -331,3 +331,27 @@ PP2の帯域変更による平均service短縮は0.8594 ms（Oによらず同じ
 重要：全ケースで pp_transfer_ns=0、gpu_inference_ns=prefill_service_ns、残差0。scheduler.pyには詳細GPU計算サイクルが無い場合batch_durをGPU計算として扱う互換経路が存在する。通信の無発生やbubbleゼロの根拠にはできず、帯域対照のservice差のみ使用する。既存gh200comp01の40ケース再診断も同じ計測制約（PP1 bias +1.9266 ms、PP2 −7.6084 ms、target/reference両方を平均するため旧targetのみの結果と区別）。
 
 純Prefillの現行比例式は維持。次は個別ケース・要求の分布と初回Prefill/Decodeトークン数を照合し、計算特性と分割バッチへの参加を分けて確認する。通信の詳細計測が必要な場合はController/ASTRA-Sim経路を調査する。現時点では係数再fitや補正項追加を行わない。
+
+## Step08: Decode混在を考慮するPrefill候補（gh200decode01）
+
+Step07の知見を受け、v1の純Prefill比例係数を固定したまま、名目バッチ形成を変更する候補を追加する。既存v1は変更しない。
+
+各名目スロット $j$ で、処理可能なDecode要求数を $D_j$ とし、各1 token生成する条件で、Prefill予算を
+
+$$B_{\mathrm{prefill},j}=B-D_j$$
+
+とする。残予算に順位順に未処理入力を詰め、入力が収まらなければ次の利用可能スロットに持ち越す。PPでは同じ要求は処理開始から理想的に $P$ スロット後に再び利用可能となる。出力長 $O$ に基づき、初回トークン後に最大 $O-1$ 回のDecodeを予定する。実測のDecode件数や完了時刻は使わない。
+
+バッチ内のPrefillとDecodeの総予定トークン数を $b_j$、要求 $i$ のPrefill参加バッチ集合を $\mathcal{J}_i$ とすると、
+
+$$T_{\mathrm{prefill},i}^{\mathrm{candidate}}=\alpha\sum_{j\in\mathcal{J}_i}b_j.$$
+
+計算は名目トークンのパッキングのみであり、プロファイルベースのシミュレータは再実装しない。DecodeとPrefillの1 tokenあたりのサービスコストを同一とする近似、理想PPスロット、通信・実行時間差を無視する近似を置く。KV十分・等長・同時到着、PP1/2、C<=128かつC<Bが範囲。低KV、連続到着、混在長、弱/強Queueingと総TTFTは今回の変更対象外。O=1でBがLの整数倍なら既存Prefill式と等価となる。
+
+モデル: [ttft_decode.py](../model/ttft_decode.py)。Step07の既存CSVに対する探索比較で、慣例の stable campaign ID は改名後も使用可能。追加シミュレーション不要。Docker内で:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/decode_aware.py
+```
+
+results/gh200decode01 にREADME、比較CSV、metrics.json、report_decode_aware.pngを保存する。既存出力を上書きしない。正確な結果を見てから08の知見を含む名称に変更する。Step07を見て構築した候補の探索評価であるため、一般性の証明にはStep09の入力長（Decode用余裕）の対照実験が別途必要。
