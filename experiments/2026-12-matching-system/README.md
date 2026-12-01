@@ -90,13 +90,25 @@ experiments/2026-12-matching-system/
 
 既存実験と同じ出力先を使わない。ASTRA-Sim生成入力も固有run_idで分離。大容量raw/traceはGitに登録せず、manifestと集計を保存する。既存ソース・プロファイルのコピーや絶対パス依存を避ける。
 
+## 外部予測器の実装
+
+`model/ttft_v1.py` の `predict_burst()` は各名目順位の3成分と総TTFT（ms）を返す。既定値は実機固定係数。独立校正値は引数で指定し、シミュレータ本体には依存しない。未対応PPやM=0、非整合入力は明示的に拒否する。
+
+リポジトリルートからテスト:
+
+```bash
+python3 -m unittest discover -s experiments/2026-12-matching-system/model -v
+```
+
+Python 3.12環境で6テスト成功。これは式の実装検証であり、シミュレーション精度評価ではない。
+
 ## Phase 1: 予測精度の検証
 
 ### 1A 実行環境・単一論理インスタンス（最優先）
 
 - [x] GitHub上で既存コード構成、基準ブランチ、プロファイルと既存実験を確認。
 - [ ] Macの作業ツリー、Dockerマウント、ASTRA-Simビルド、submodule、未追跡ファイルを確認し、実行時の版を記録。
-- [ ] 外部予測器v1と境界テストを作る。i=1、CL=B/C>M、部分バッチ、M=0、P未校正を確認。
+- [x] 外部予測器v1と境界テストを作る。i=1、CL=B/C>M、部分バッチ、M=0、P未校正を確認。
 - [ ] 固定割当と空状態、prefix caching/KV移送/CPU offload無効、十分なmax_num_seqs、block=16、BF16/TP1の実行設定を作る。実効B/K、KV bytes/tokenとPP各段の容量制約を照合。シミュレータの出力からKを復元する場合は事前取得可能な初期容量のみ使う。
 - [ ] C=1のP1/P2 smokeから開始。例: B=4096,L=1024,O=64、次にC=4/5でB境界、M=2の容量設定でC=2/3/5を確認。実効Kが設定と一致しない場合はケースを修正し記録する。
 - [ ] K十分な単独prefill sweepでalpha、独立した固定M=2の出力長sweep/容量十分な対照からgamma_Pを事前校正。評価対象のTTFT・実測TPOT・実際のバッチサイズから係数を調整しない。校正と評価のcase IDを分離し、係数固定後にheld-out B/L/O/C/Kを評価。
