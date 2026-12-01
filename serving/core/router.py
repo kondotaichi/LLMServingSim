@@ -110,11 +110,22 @@ class Router:
             proactive_kv_prewarm_eval_interval_ns=200_000_000.0,
             nearest_kv_admission_multiplier=1.0,
             local_kv_seed_device='gpu',
+            intra_site_kv_propagation_ns=None,
+            inter_site_kv_propagation_ns=None,
+            instance_sites=None,
     ):
         # SPEC: stored for NEAREST_MIGRATE (see _maybe_migrate_and_redirect below).
         self.gpu_backbone_bandwidth_gbps = gpu_backbone_bandwidth_gbps
         self.gpu_backbone_distance_m = gpu_backbone_distance_m
         self.apn_fixed_propagation_ns = apn_fixed_propagation_ns
+        self.intra_site_kv_propagation_ns = intra_site_kv_propagation_ns
+        self.inter_site_kv_propagation_ns = inter_site_kv_propagation_ns
+        self.instance_sites = instance_sites or {}
+        if any(v is not None for v in (intra_site_kv_propagation_ns, inter_site_kv_propagation_ns)):
+            if any(v is None or v < 0 for v in (intra_site_kv_propagation_ns, inter_site_kv_propagation_ns)):
+                raise ValueError("Both nonnegative site KV propagation delays are required")
+            if set(self.instance_sites) != set(range(num_instances)) or not all(self.instance_sites.values()):
+                raise ValueError("Site KV propagation requires a site for every instance")
         self.kv_staging_bandwidth_gbytes_per_s = kv_staging_bandwidth_gbytes_per_s
         self.kv_staging_latency_ns = kv_staging_latency_ns
         self.adaptive_token_time_ns = float(adaptive_token_time_ns)
@@ -1103,6 +1114,14 @@ class Router:
         )
         return propagation_ns + serialization_ns
 
+    def _site_kv_propagation_ns(self, source, target):
+        if self.intra_site_kv_propagation_ns is None or source is None or target is None:
+            return None
+        source_site = self.instance_sites[int(source)]
+        target_site = self.instance_sites[int(target)]
+        return round(self.intra_site_kv_propagation_ns if source_site == target_site
+                     else self.inter_site_kv_propagation_ns)
+
     def _kv_migration_cost_ns(self, sched, req_data):
         reuse_tokens = min(
             int(req_data.get('reuse_prefix_toks', 0)),
@@ -1116,7 +1135,14 @@ class Router:
             self.gpu_backbone_bandwidth_gbps or DEFAULT_KV_MIGRATION_BANDWIDTH_GBPS,
         ))
         serialization_ns = round(8.0 * migration_bytes / bandwidth_gbps)
-        if self.apn_fixed_propagation_ns is not None:
+        site_ns = self._site_kv_propagation_ns(
+            req_data.get('_oneshot_home_instance_id', req_data.get('assigned_instance_id')),
+            sched.instance_id)
+        if site_ns is not None:
+            propagation_ns = site_ns
+            if self.gpu_backbone_bandwidth_gbps is not None:
+                serialization_ns = round(8.0 * migration_bytes / self.gpu_backbone_bandwidth_gbps)
+        elif self.apn_fixed_propagation_ns is not None:
             propagation_ns = round(self.apn_fixed_propagation_ns)
         else:
             distance_m = float(req_data.get(
@@ -2363,7 +2389,13 @@ class Router:
         serialization_ns = round(8000.0 * migration_bytes / bandwidth_mbps) if bandwidth_mbps > 0 else 0
         # SPEC: fixed APN propagation (10cell_apn spec section 6) overrides
         # the distance-proportional APN leg when set.
-        if self.apn_fixed_propagation_ns is not None:
+        site_ns = self._site_kv_propagation_ns(
+            failover.get('failed_instance_id'), sched.instance_id)
+        if site_ns is not None:
+            distance_ns = site_ns
+            if self.gpu_backbone_bandwidth_gbps is not None:
+                serialization_ns = round(8.0 * migration_bytes / self.gpu_backbone_bandwidth_gbps)
+        elif self.apn_fixed_propagation_ns is not None:
             distance_ns = round(self.apn_fixed_propagation_ns)
         else:
             distance_ns = round(

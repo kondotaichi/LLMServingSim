@@ -426,6 +426,8 @@ def main():
     parser.add_argument('--gpu-backbone-distance-m', type=float, default=None,
                         help='GPU-to-GPU backbone physical distance in meters, used by NEAREST_MIGRATE and '
                         'NEAREST_MIGRATE_KV (distinct from the UE<->GPU distances in the geographic workload)')
+    parser.add_argument('--intra-site-kv-propagation-ns', type=float, default=None)
+    parser.add_argument('--inter-site-kv-propagation-ns', type=float, default=None)
     parser.add_argument('--apn-fixed-propagation-ns', type=float, default=None,
                         help='Fixed, distance-independent one-way APN propagation delay in ns. When set, '
                         'overrides the distance-proportional propagation term everywhere it would otherwise '
@@ -879,7 +881,13 @@ def main():
                     proactive_kv_prewarm_cooldown_ns=args.proactive_kv_prewarm_cooldown_ns,
                     proactive_kv_prewarm_eval_interval_ns=args.proactive_kv_prewarm_eval_interval_ns,
                     nearest_kv_admission_multiplier=args.nearest_kv_admission_multiplier,
-                    local_kv_seed_device=args.local_kv_seed_device)
+                    local_kv_seed_device=args.local_kv_seed_device,
+                    intra_site_kv_propagation_ns=args.intra_site_kv_propagation_ns,
+                    inter_site_kv_propagation_ns=args.inter_site_kv_propagation_ns,
+                    instance_sites={i: inst.get("site", node.get("site"))
+                                    for i, (node, inst) in enumerate(
+                                        (node, inst) for node in raw_cluster_config["nodes"]
+                                        for inst in node["instances"])})
     # Power Modeling if enabled
     if power_modeling:
         power_model = PowerModel(power_configs)
