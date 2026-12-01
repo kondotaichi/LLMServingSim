@@ -124,3 +124,22 @@ python3 experiments/2026-12-matching-system/phase1-validation/scripts/plot_heldo
 ```
 
 次: Phase 1B。G=2/4/8、P=1/2のG/Pインスタンスに固定割当。各論理インスタンスの局所C/B/K/Pで予測し、同一総GPU数・同一per-GPU VRAM・同一総ワークロードで比較。先に均等、次に偏在。GPU台数効果と通信条件効果は分離する。なおG=2/P=2は1インスタンスの対照。予測式およびGH200係数は固定。
+
+## Phase 1B-1: 均等割当 / 総GPU数固定
+
+GH200 BF16 TP1、B=4096/L=1024/O=64、prefix reuse・移送なし。G=2/4/8、P=1/2、単一ノード内G/P論理インスタンス、RR固定。ノード内CPUメモリ128 GiB、297.8 GB/s、PPリンク16 GB/s/20usはPhase1Aと同じ。地理・WANは未導入。
+
+各Gに対して総要求数 C=2G,4G,6G（全時刻0）。GPU当たりVRAMはPP1のM=3または8相当（重み+KV bytes）に設定し、PP2でも同一物理容量に維持。PP2の実効KはMemoryModelで再計算し、PP1と同じKを強制しない。G×P×容量×負荷の計36ケース（18比較ペア）。PP1局所C=2/4/6、PP2局所C=4/8/12。
+
+予測器は各インスタンスの局所C/B/K/Pで計算。事前RR割当と出力ID/instance IDを照合し、全インスタンスの要求数で加重した平均（均等なのでインスタンス平均と同じ）を算出。legacy evictionの帰属が不明ならケース全体を非clean扱い。予測によるPP選択と独立simの最小平均TTFTの一致ならびにregretを18ペアで比較（両側cleanのみ、同値はPP1優先）。
+
+Docker内:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/multi.py prepare gh200multi01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/multi.py run gh200multi01 --only g2_m3_c4_pp1
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/multi.py run gh200multi01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/multi.py analyze gh200multi01
+```
+
+results/gh200multi01/analysis/ に comparison.csv / instances.csv / pp_pairs.csv / metrics.json を保存。固定係数・profile hashを検査。モデル本体と既存実験の出力は変更なし。ケース生成・mock memoryでの容量公平性・合成CSVでのRR割当検査は成功。実sim未実行。

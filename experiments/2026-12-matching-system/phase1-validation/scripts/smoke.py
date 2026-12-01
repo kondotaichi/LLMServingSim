@@ -71,7 +71,7 @@ def memory_factory(pp, vram):
                        False, False, None, None, pp_size=pp)
 
 
-def prepare(campaign, case_list=None):
+def prepare(campaign, case_list=None, config_factory=config_for):
     case_list = list(cases() if case_list is None else case_list)
     profile = ROOT / "profiler/perf/GH200" / MODEL / "bf16"
     model_path = ROOT / "configs/model" / (MODEL + ".json")
@@ -95,7 +95,7 @@ def prepare(campaign, case_list=None):
     for case in case_list:
         path = campaign / case["case_id"]
         path.mkdir()
-        cluster, metadata = config_for(case, memory_factory)
+        cluster, metadata = config_factory(case, memory_factory)
         write_json(path / "cluster.json", cluster)
         with (path / "workload.jsonl").open("w") as f:
             for _ in range(case["concurrency"]):
