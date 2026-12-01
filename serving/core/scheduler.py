@@ -1036,6 +1036,10 @@ class Scheduler:
                 if chunk_len > self.max_num_batched_tokens:
                     raise Exception("Chunk length exceeds max num batched tokens")
 
+                # Optional matching-system diagnostic; no scheduling decisions depend on it.
+                if req.ttft == -1 and os.environ.get('MATCHING_TRACE_PREFILL') == '1':
+                    self.logger.info('MATCHING_PREFILL req=%d tokens=%d', req.id, chunk_len)
+
                 # Update num_computed_tokens
                 req.num_computed_tokens += chunk_len
                 req.chunk_len = 0  # Reset for next step
