@@ -2,6 +2,7 @@
 
 from campaign_paths import resolve_campaign, campaign_id
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -110,7 +111,9 @@ def prepare(campaign, case_list=None, config_factory=config_for):
     write_json(campaign / "cases.json", manifest)
 
 
-def run(campaign, only, timeout):
+def run(campaign, only, timeout, workers=1):
+    if type(workers) is not int or workers < 1:
+        raise ValueError('workers must be a positive integer')
     provenance = campaign / "provenance"
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True) != (provenance / "commit.txt").read_text():
         raise ValueError("Code commit changed since preparation")
@@ -124,9 +127,11 @@ def run(campaign, only, timeout):
     cases = json.loads((campaign / "cases.json").read_text())
     if only and only not in {c["case_id"] for c in cases}:
         raise ValueError(f"Unknown case {only}")
-    for c in cases:
-        if only and c["case_id"] != only:
-            continue
+    selected = [c for c in cases if not only or c["case_id"] == only]
+    if len({c["case_id"] for c in selected}) != len(selected):
+        raise ValueError("Duplicate case IDs")
+
+    def run_case(c):
         path = campaign / c["case_id"]
         for item in ("cluster", "workload"):
             suffix = "json" if item == "cluster" else "jsonl"
@@ -134,7 +139,7 @@ def run(campaign, only, timeout):
                 raise ValueError(f"Input changed: {path}/{item}")
         if (path / "attempt.json").exists():
             print(f"Skipping previously attempted {c['case_id']}; use a new campaign to retry")
-            continue
+            return
         # serving changes cwd to astra-sim and prefixes input paths with ../.
         relative_path = path.relative_to(ROOT)
         cmd = [sys.executable, "-m", "serving",
@@ -166,6 +171,15 @@ def run(campaign, only, timeout):
                 result.update(status="failed", error=str(e))
         write_json(path / "attempt.json", result)
         print(c["case_id"], result["status"], flush=True)
+
+    if workers == 1:
+        for c in selected:
+            run_case(c)
+    else:
+        # Each subprocess has a unique run ID and private case output directory.
+        print(f"Running {len(selected)} cases with up to {workers} workers", flush=True)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(run_case, selected))
 
 
 def read_case(c, path):
