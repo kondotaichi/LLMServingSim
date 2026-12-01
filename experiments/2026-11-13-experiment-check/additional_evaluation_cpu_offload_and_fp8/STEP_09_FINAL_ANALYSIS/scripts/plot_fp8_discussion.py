@@ -54,8 +54,8 @@ def plot(rows, out):
                     value + .025 * maximum, f"{value:.0f}",
                     ha="center", va="bottom", fontsize=7.3)
     ax.set_xticks(positions)
-    ax.set_xticklabels([f"{NORMAL_VRAM:.1f}", f"{LOW_VRAM:.1f}"])
-    ax.set_xlabel("Available VRAM (GiB/GPU)", labelpad=2)
+    ax.set_xticklabels(["Lower", "Higher"])
+    ax.set_xlabel("VRAM pressure", labelpad=2)
     ax.set_ylabel("Mean TTFT (ms)", labelpad=3)
     ax.set_ylim(0, maximum * 1.19)
     ax.set_xlim(-.46, 1.46)
