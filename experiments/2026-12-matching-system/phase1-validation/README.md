@@ -48,3 +48,22 @@ python3 -m unittest discover -s experiments/2026-12-matching-system/phase1-valid
 ```
 
 モデル6件、smokeのケース生成・FakeMemoryでの容量計算・合成CSV相当の比較テスト2件がPython 3.12で成功。実際のMemoryModel初期化・ASTRA-Sim実行はMac Dockerで要確認。
+
+## smoke02 初期結果（2026-12-01、ユーザ実行報告）
+
+8/8完走、失敗・preemption・swap・legacy evictionなし。RTX5090固定係数のGH200に対するMAEはPP1 497.78 ms、PP2 488.45 ms、R²は−24.20 / −23.28。全ケース過大評価。各Pでnone→weak→strong→bothの順序は一致。4ケースずつの探索結果であり一般化の根拠にはしない。
+
+## GH200独立校正（calibrate.py）
+
+smoke02は既に観測済みの探索・診断セット。独立校正の18ケースには含めず、校正後に再比較する。正式な未観測評価は次の別campaignで実施する。alphaはC=1、L=512/2048/4096、O=16の純prefill serviceに対し原点通過最小二乗でPP1/2共通係数を求める。P別係数も診断用に記録。gammaはC=4、L=1024、B=4096、O=128/256/512、M=2とM=8の対照差（平均queueing_before_ttft）を用い、平均波数0.5を掛けたO−1に対する原点通過fitをP別に行う。総TTFTにはfitしない。非clean・非正の校正観測はエラーとして扱う。
+
+Docker内でリポジトリルートから:
+
+```bash
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/calibrate.py prepare gh200cal01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/calibrate.py run gh200cal01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/calibrate.py fit gh200cal01
+python3 experiments/2026-12-matching-system/phase1-validation/scripts/calibrate.py evaluate gh200cal01 --target smoke02
+```
+
+校正値・観測点は coefficients.json、再比較は evaluation_smoke02.json に保存。実機の固定係数は不変。校正スクリプトの構文と18ケース条件・fit関数・係数指定をPythonで確認済み、実シミュレーション未実行。

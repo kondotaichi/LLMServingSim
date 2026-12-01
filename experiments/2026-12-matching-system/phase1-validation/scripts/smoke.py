@@ -71,11 +71,12 @@ def memory_factory(pp, vram):
                        False, False, None, None, pp_size=pp)
 
 
-def prepare(campaign):
+def prepare(campaign, case_list=None):
+    case_list = list(cases() if case_list is None else case_list)
     profile = ROOT / "profiler/perf/GH200" / MODEL / "bf16"
     model_path = ROOT / "configs/model" / (MODEL + ".json")
     config = json.loads(model_path.read_text())
-    if config["max_position_embeddings"] < 4096:
+    if config["max_position_embeddings"] < max(c["batch_tokens"] for c in case_list):
         raise ValueError("Model context cap would reduce effective B")
     required = [model_path, profile / "meta.yaml"] + [
         profile / "tp1" / f"{name}.csv" for name in ("dense", "attention", "per_sequence", "skew", "skew_fit")]
@@ -91,7 +92,7 @@ def prepare(campaign):
             ["git", *args], cwd=ROOT, text=True))
     write_json(provenance / "inputs.json", hashes)
     manifest = []
-    for case in cases():
+    for case in case_list:
         path = campaign / case["case_id"]
         path.mkdir()
         cluster, metadata = config_for(case, memory_factory)
@@ -182,9 +183,10 @@ def read_case(c, path):
     return rows
 
 
-def compare(c, rows, legacy_evictions=0):
+def compare(c, rows, legacy_evictions=0, coefficients=None):
+    kwargs = {} if coefficients is None else dict(alpha=coefficients['alpha'], gamma=coefficients['gamma'][str(c['pp'])])
     p = predict_burst(pp=c["pp"], batch_tokens=c["batch_tokens"], kv_tokens=c["effective_k"],
-                      input_tokens=c["input_tokens"], output_tokens=c["output_tokens"], concurrency=c["concurrency"])
+                      input_tokens=c["input_tokens"], output_tokens=c["output_tokens"], concurrency=c["concurrency"], **kwargs)
     actual = [int(r["TTFT"]) / 1e6 for r in rows]
     preempts = sum(int(r["preempt_count"]) for r in rows)
     swaps = sum(int(r["swap_out_count"]) for r in rows)
