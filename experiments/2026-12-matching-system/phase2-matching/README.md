@@ -1,6 +1,6 @@
 # Phase 2: TTFT予測に基づくサーバ・ユーザマッチング
 
-更新日: 2026-12-08 / 状態: 実験計画策定、未実装・未実行
+更新日: 2026-12-08 / 状態: 2A-1実装済み、実sim未実行
 
 ## 目的
 
@@ -84,4 +84,22 @@ phase2-matching/
 
 candidate CSVには試行ID、候補ID、割当前の状態、予測3成分、実測TTFT、対象req ID、clean/分割/失敗情報を保存。selection CSVには各手法の選択、oracle、regretを保存。コードSHA、設定・入力hash、seed、実効KV容量、固定係数・profile hashを記録する。raw CSV・ログ・traceはコミットせず、既存Phase 1の結果も変更しない。
 
-現時点ではREADMEのみ作成。実験コード・実行結果はまだない。
+## 2A-1 実行手順
+
+Phase 1のsimulate用Docker環境で、リポジトリルートから実行する。gh200cal01の係数ファイル（改名済みフォルダも可）がローカルに必要。最初は80ケースを準備し、1ケースのsmokeを済ませてから残りを実行する。
+
+```bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/static_matching.py" prepare gh200match01 --trials 10
+python3 "$D/static_matching.py" run gh200match01 --only t0000_g0
+python3 "$D/static_matching.py" run gh200match01 --workers 4
+python3 "$D/static_matching.py" analyze gh200match01
+```
+
+既定seed=20261208。負荷は試行によって全域の8水準から並べ替えるか、非ゼロの水準から復元抽出する（全試行にidle候補を含めない）。容量は均等・混在・負荷との正相関・逆相関を巡回する。対象は各ケースの最後の入力行（request ID=C_bg、名目順位=C_bg+1）。既存のread_caseで実行状態・件数・入出力長・固定割当を検査し、first_schedule_time_nsから最後の名目順位と矛盾しないかを監査（同バッチの同時刻は許容）。traceのfirst occurrence順も別列に保存するがadmission順そのものとは断定しない。
+
+予測をprepare段階で保存し、run/analyze前に固定係数とmanifestを照合する。対象のTTFTは要求IDで取得し、8候補全てが完了した試行だけ選択評価に用いる。clean/unsplit/rank整合、容量同点、手法不一致、条件別の集計を別途保存する。信頼区間は試行単位のpaired bootstrap（同じseed内の探索的指標）であり、独立seed間の信頼区間ではない。
+
+結果: results/gh200match01/analysis/{candidates.csv,selections.csv,metrics.json}、figures/report_matching.{png,pdf}。図はclean・8候補完了試行のTop-1 accuracy、TTFT CDF、Regret CDF。全条件はCSV/JSONで確認する。resultsはgitignore済み。prepare後はコードcommitを変えずにrunする。
+
+検証済み: 構文、既存Phase 1モジュールのimport、80ケースの再現性・ID・KV整合、逆順の合成CSVで対象ID抽出、同点・順位相関、欠測試行除外、集計と図生成。実simは未実行で、合成データは性能評価ではない。2A-2以降は未実装。
