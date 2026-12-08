@@ -1,6 +1,8 @@
 # TTFT予測に基づくサーバ・ユーザマッチング
 
-更新日: 2026-12-01 / 状態: 計画策定（Phase 1 実験未実施）
+更新日: 2026-12-08 / 状態: Phase 2 match06bまで評価済み、match06c計画
+
+最新の進捗・実験番号は [Phase 2ロードマップ](phase2-matching/FOLLOWUP_EVALUATION.md) を参照。以下の2026-12-01初期計画は履歴として維持する。Strong queuingとEvictionの関係、およびmatch06cからmatch10への拡張方針は [トレードオフ整理](phase2-matching/EVICTION_QUEUEING_TRADEOFF.md) に記載。
 
 ## 研究目的
 
