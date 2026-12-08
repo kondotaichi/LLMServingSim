@@ -1,8 +1,34 @@
 # Phase 2 follow-up: when are KV waves insufficient?
 
-2026-12-08 / match03実装済み・実sim未実行（match04–07は計画）
+2026-12-08 / 改訂版。現行ロードマップを優先し、初期計画は履歴として下部に保存する。
 
-## 背景と研究仮説
+## 現行ロードマップ（2026-12-08改訂、旧計画に優先）
+
+| Campaign | 検証内容 | 状態 |
+|---|---|---|
+| match01/02 | 静的8候補選択・容量/負荷の対照 | 評価済み |
+| match03 | Weak/Strong queuingの競合 | 評価済み |
+| match04 | 不均一な入力長・バッチ境界 | 評価済み |
+| match05 | 入出力長の不均一性、固定Waveの限界 | 384ケース評価済み |
+| match06 | 動的KV予算、個別完了解放 | match05再分析済み |
+| match06b | 対象TTFT以前のEviction判定とsafe TTFT推定 | 384ケース評価済み |
+| match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 次に実施（未実装） |
+| match07 | 動的KV・Eviction判定をPP2へ拡張、段別容量・通信 | 計画 |
+| match08 | 固定PP1/PP2混在候補から選択 | 計画 |
+| match09 | 非同期到着、実行中要求・残存長・状態更新 | 計画 |
+| match10 | 未知出力長＋サーバとWait/Evict方針の同時選択 | 計画 |
+| Phase 3 | WAN-aware matching、拠点間負荷偏在 | 計画 |
+| Phase 4 | 大規模動的評価、SLO、比較・ablation | 計画 |
+
+異種GPUは独立校正・同一モデルのprofile整備後に追加する別軸とし、必須のmatch番号には割り当てない。PP混在時は論理インスタンス数と物理GPU総数を区別する。PP1/PP2混在例はPP1×4、PP2×2（物理8台、論理6候補）。match06cではEvictionが有利な条件が存在するかを先に実測し、詳細予測器と決定集合の統合はmatch10で行う。match10の未知出力長検証は維持し、既知長条件から段階的に拡張する。
+
+機構・定式化・match06b数値・match06c/10評価計画は [EVICTION_QUEUEING_TRADEOFF.md](EVICTION_QUEUEING_TRADEOFF.md) を参照。現時点ではEvictionの許可によるTTFT改善、判定導入による追加のEviction削減を実証していない。
+
+## 初期計画（履歴・旧番号、現行実験とは対応しない場合がある）
+
+以下はmatch03準備時の仮説と旧計画を保存したもの。実施状況・番号は上記の現行ロードマップを参照。
+
+### 背景と研究仮説
 
 gh200match01/02では固定TTFT予測器がそれぞれ10/10、20/20でoracleに一致した。match02ではKV waves then loadも20/20で一致したため、定式化の追加成分が必要になる条件を分離して検証する。目的は提案手法の優位性を前提とせず、簡易指標で十分な範囲と、時間成分を考慮する必要がある範囲を明らかにすること。
 
