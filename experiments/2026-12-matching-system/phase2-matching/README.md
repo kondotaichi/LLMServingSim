@@ -173,3 +173,115 @@ fit は全校正ケース完了かつcleanを要求する。バッチ特徴と�
 校正の holdout MAE、非正の予測数を確認してから比較結果を解釈する。
 評価の出力先は bea_analysis/{candidates.csv,selections.csv,metrics.json}。予測経路では評価ログを使わず、観測TTFTは後から比較する。
 現時点の検証は Python 構文、既存モジュールimport、224候補の再現性、合成データでの図生成、静的replay smoke のみ。実sim・実係数fit・論文の数値再現は未検証。
+
+
+## match06: Strong Queueing の修正（Dynamic KV Budget）
+
+更新日: 2026-12-08。実装: [dynamic_kv_matching.py](scripts/dynamic_kv_matching.py)。
+Phase 2 の性能予測器を一般化するための変更であり、モデル重み・PP構成を動的に移動する研究ではない。
+将来的には固定PP構成が異なる推論インスタンス間のWAN-aware matchingに利用する。
+
+### 変更前: Capacity Wave Model
+
+等長リクエストの同時到着に対して、KV収容数と強いQueuingを
+
+$$
+M=\left\lfloor\frac{K}{L+O}\right\rfloor,\qquad
+T_{\mathrm{strong},i}=\gamma_P(O-1)
+\left\lfloor\frac{i-1}{M}\right\rfloor
+$$
+
+と近似していた。$K$ は実効KV予算（token単位）、$L,O$ は入出力長、$i$ は1始まりの要求順位、$\gamma_P$ はPP構成別のdecode時間係数（ms/iteration）。
+match05では異長要求をFIFOで全系列予約容量 $b\lceil(L_j+O_j)/b\rceil$ の和が $K$ 以下となるWaveに分割し、先行Waveの最大出力長から $\gamma_1\sum_w(\max_{j\in w}O_j-1)$ を計算した。
+
+問題は、推論開始前に全出力長分まで予約する近似と、Wave単位で待機させる近似である。実際にはKVは処理済みtokenに応じて増加し、完了した要求から個別に解放されるため、遅い要求の完了を待たず次の要求を開始できる。
+
+### 変更後: Dynamic KV Budget Model
+
+$ n $ をスケジューリングiteration（decode-onlyまたはprefillを含む）とし、$p_j(n)$ を処理済みtoken数、$\mathcal A(n)$ を未完了要求の集合とする。未開始要求は $p_j=0$ とする。
+KV block size $b=16$ のとき、block丸め関数と占有量は
+
+$$
+R_b(p)=b\left\lceil\frac{p}{b}\right\rceil,
+\qquad
+k_j(n)=
+\begin{cases}
+R_b(p_j(n)) & j\in\mathcal A(n),\\
+0 & \text{completed}.
+\end{cases}
+$$
+
+$$
+\boxed{K_{\mathrm{free}}(n)=K-\sum_{j\in\mathcal A(n)} k_j(n)}
+$$
+
+decode中は $p_j(n)=L_j+d_j(n)$（$d_j$ はprefill後に実行したdecode iteration数）。Chunked Prefill中は処理済み入力token数をそのまま用いる。
+prefill完了時に最初の出力tokenが生成される実装のため、$p_j\ge L_j+O_j-1$ に達したiterationの終了時にKVを解放する。
+
+#### スケジューリングと容量制約
+
+各iterationでdecode要求を優先し、その後にprefill要求を順に処理する。予定処理token数 $q_j(n)$ はdecodeなら1、prefillなら残り入力長と残りbatch budgetの最小値。候補を順に取り、以下の制約を満たす連続prefix $\mathcal S(n)$ を選択する（入らない候補が出たら後続も切り捨て）。
+
+$$
+\Delta k_j(n)=R_b(p_j(n)+q_j(n))-R_b(p_j(n))
+$$
+
+$$
+\sum_{j\in\mathcal S(n)}q_j(n)\le B,\qquad
+\sum_{j\in\mathcal S(n)}\Delta k_j(n)\le K_{\mathrm{free}}(n).
+$$
+
+iteration終了後に各選択要求の進捗を $p_j(n+1)=p_j(n)+q_j(n)$ と更新し、完了要求を除去する。未選択要求の進捗は変化しない。現実装は最大128 sequences、同時到着・PP1のみ。
+
+#### 実時間への変換
+
+$$
+\Delta t(n)=\alpha\sum_{j\in\mathcal S_{\mathrm{prefill}}(n)}q_j(n)
++\gamma_1\mathbf 1[\mathcal S_{\mathrm{decode}}(n)\ne\varnothing].
+$$
+
+GH200のPhase 1固定校正値（$\alpha=0.02032981640625$ ms/token、$\gamma_1\simeq5.6511$ ms/iteration）を再利用する。混合batchの時間を加算近似しており、batch compositionやcontext length依存のdecode時間は未モデル化。
+
+対象要求 $i$ のprefill完了iterationを $n_i^\star$ として、
+
+$$
+\widehat T_{\mathrm{TTFT},i}=\sum_{n=0}^{n_i^\star}\Delta t(n).
+$$
+
+現実装では対象が選択されたiterationをPrefill、対象が選択されずprefill処理があるiterationをWeak、対象が選択されずdecodeのみのiterationをStrongとして計上する。したがって3成分の和はTTFTに一致するが、これは**計上規則であってKV制約に起因する因果的・厳密なWeak/Strong分離ではない**。混合batch内にも容量待ちがあり得るため、Strong単独の観測精度を主張しない。
+
+### match05の失敗例: t0014_g1
+
+- $K=3856,\ B=8192,\ L_j=1024$、出力長は順に512, 256, 256, 512, 128（最後が対象）。
+- 旧モデル: [0,1], [2,3], [4] の3 Wave、予測TTFT約5796.27 ms。
+- 新モデル: 初回に0,1,2を処理、255 decode iteration後に1,2が完了・KV解放、続いて0のdecodeと3,4のprefillを同時実施。
+- 新モデルのTTFTは $5120\alpha+256\gamma_1\simeq1550.77$ ms（単体テスト）、既報の観測TTFTは1523.355 ms。相対誤差は旧約280.5%、新約1.8%。
+- 既知失敗例に基づく修正であり、独立したholdout評価ではない。
+
+### 評価手順（既存match05の観測を再利用）
+
+~~~bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/dynamic_kv_matching.py" self-test
+python3 "$D/dynamic_kv_matching.py" analyze gh200match05 --output gh200match06
+~~~
+
+シミュレーションを再実行せず、入力・固定係数・既存予測を検証後に同じ384ケースで旧モデルと比較する。出力は results/gh200match06/ の metrics.json、candidates.csv、selections.csv、event_traces.json、old_vs_dynamic.{png,pdf}、figures/。元のmatch05は変更しない。
+
+MAE/RMSE/MAPE/bias/R²、Queueing MAE、Top-1 accuracy、regret、選択TTFTを全件・カテゴリ別・対応可能部分集合で確認する。試行内の候補が全て観測済みの場合だけ選択を評価する。全長既知という理想情報条件であり実運用での出力長予測ではない。
+
+### 制約・今後の拡張
+
+Eviction/Reloadの時間は未実装。進行不能時は旧予測にフォールバックし、カバレッジを別に報告する。既定seedの入力384ケースに対する予測のみの検査では288件対応、96件フォールバック。これは実測による精度評価ではない。全件の新旧比較は未確認。
+
+次は非preemption領域とeviction発生領域を区別して評価し、必要に応じてEviction/Reload、非同期到着、残り出力長の不確実性を扱う。PP拡張ではstage別のKV予算（byte単位）と1 token当たりKV量 $\kappa_s$ を使う。
+
+$$
+K^{\mathrm{free}}_s(n)=K_s-\sum_j k_{j,s}(n),\qquad
+K^{\mathrm{effective}}(n)=\min_{s=1,\ldots,P}\left\lfloor
+\frac{K^{\mathrm{free}}_s(n)}{\kappa_s}\right\rfloor.
+$$
+
+上式はblock丸めを省いた概念式。実際は各stageのblock単位の追加容量制約を満たす必要がある。PPのactivation転送・compute overlap・pipeline進行を時間モデルに反映する必要があり、match06では未実装。固定PP1/PP2混在サーバ間の選択、WAN到着時点の状態予測、動的負荷へのオンラインmatchingへ段階的に拡張する。
+
+KV予算の時間変化自体は既存研究（[Online Scheduling for LLM Inference with KV Cache Constraints](https://arxiv.org/abs/2502.07115)、[PKAS](https://doi.org/10.1145/3806645.3807819)、[Beyond Accuracy and Cost / Mind the Delay](https://arxiv.org/abs/2607.18253)）と重複する。match06は研究の基盤となる予測器の修正であり、単独で新規性を主張しない。
