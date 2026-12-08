@@ -285,3 +285,22 @@ $$
 上式はblock丸めを省いた概念式。実際は各stageのblock単位の追加容量制約を満たす必要がある。PPのactivation転送・compute overlap・pipeline進行を時間モデルに反映する必要があり、match06では未実装。固定PP1/PP2混在サーバ間の選択、WAN到着時点の状態予測、動的負荷へのオンラインmatchingへ段階的に拡張する。
 
 KV予算の時間変化自体は既存研究（[Online Scheduling for LLM Inference with KV Cache Constraints](https://arxiv.org/abs/2502.07115)、[PKAS](https://doi.org/10.1145/3806645.3807819)、[Beyond Accuracy and Cost / Mind the Delay](https://arxiv.org/abs/2607.18253)）と重複する。match06は研究の基盤となる予測器の修正であり、単独で新規性を主張しない。
+
+
+## match06b: Evictionリスクによる適用領域の事前判定
+
+詳細なEviction/Reload/Recompute時間のモデル化は後続課題とする。現段階では、match06の動的KVモデルが対象リクエストのprefill完了まで進行可能なら predicted-safe、追加KV確保不能等によって進行できない場合は predicted-risk とする。新規リクエストが待機しても既存decodeが進む場合はStrong queuingであり、riskとは判定しない。これは既知出力長・PP1・バースト到着の暫定的なリスク判定で、実装固有のEviction発生を保証するものではない。
+
+実測ラベルは (1) 対象TTFT以前の明示的Eviction、(2) 全runの明示的Eviction、(3) 従来のnon-clean（preemption/swap/eviction）の3種を別に集計する。対象のMATCHING_PREFILLログの最終chunk完了位置をTTFT境界とし、ログの壁時計時刻ではなくイベント順序で判定する。chunk合計が入力長と一致しない場合は前後ラベルをunknownとする。明示的Evictionログのないpreemptionは別扱いとする。
+
+~~~bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/eviction_matching.py" self-test
+python3 "$D/eviction_matching.py" analyze gh200match05 --output gh200match06b
+~~~
+
+改名済みの実測ディレクトリを直接指定する場合は --source-dir PATH も使用可能。既存match05の再分析であり再シミュレーション・再校正は不要。出力は results/gh200match06b/ の metrics.json、candidates.csv、selections.csv、eviction_screening.{png,pdf}。
+
+評価: confusion matrix、precision/recall、predicted-safe全件のTTFT誤差（実測cleanで事後フィルタしない）、候補残存率、全候補riskの試行数、選択精度・regret・選択先のEviction率。risk_screenedはsafe候補を優先して推定TTFT最小を選び、全候補riskなら旧wave推定にフォールバックする。これは比較用の暫定方針で、Eviction-aware遅延推定ではない。Oracleは除外前の全8候補から選ぶ。欠損試行は選択評価から除外し件数を記録する。
+
+match05の再利用なので独立検証ではなく、将来のPP2・非同期到着・未知出力長の実験で適用領域を再評価する。Evictionが常に起きないとは仮定しない。
