@@ -1,6 +1,6 @@
 # Phase 2 follow-up: when are KV waves insufficient?
 
-2026-12-08 / 検証項目策定（match03–07は未実装・未実行）
+2026-12-08 / match03実装済み・実sim未実行（match04–07は計画）
 
 ## 背景と研究仮説
 
@@ -23,7 +23,7 @@ Clean 11試行では両手法とも11/11、90.22 ms、regret 0。実測ではな
 
 | Campaign | 主な変数 | 検証仮説 | 予測器 | 状態 |
 |---|---|---|---|---|
-| gh200match03 | Weak vs Strong Queueing、候補別B | KV待ち回数の少ない候補が遅いことがある | 固定Step11 | 計画 |
+| gh200match03 | Weak vs Strong Queueing、候補別B | KV待ち回数の少ない候補が遅いことがある | 固定Step11 | 実装済み・実sim未実行 |
 | gh200match04 | PP1/PP2、論理KV容量 | 同じGPU資源でもPPの違いで順位が変わる | 固定Step11、PP別係数 | 計画 |
 | gh200match05 | GPU計算性能 | KV待ち回数・要求数が同じでも時間が異なる | GPU別独立校正 | 計画 |
 | gh200match06 | 異長要求、残りDecode長、到着時刻 | 同じKV待ち回数でも実際の解放待ち時間が異なる | 状態依存の新モデル | 計画 |
@@ -117,4 +117,4 @@ Wは均一なKV解放波を仮定するため、残りDecode長や到着時刻�
 
 全手法の比較図（accuracy/mean TTFT/mean regret、TTFT/Regret CDF、予測vs観測）と、KV wavesとの差に特化したpaired delta図をPNG/PDFで保存。予測手法が優位でない場合も結果を報告する。
 
-現在は検証計画のみ。新規実行コマンドは各スクリプトの実装・テスト後に追加する。
+match03の実行コマンドは [README](README.md) に記載した。8候補×28試行で、最初の2候補だけのsmokeも機構比較として分析できる。match04–07については引き続き計画段階。BEA-inspired校正・比較スクリプトもREADMEを参照。
