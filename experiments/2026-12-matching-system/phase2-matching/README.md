@@ -103,3 +103,27 @@ python3 "$D/static_matching.py" analyze gh200match01
 結果: results/gh200match01/analysis/{candidates.csv,selections.csv,metrics.json}、figures/report_matching.{png,pdf}。図はclean・8候補完了試行のTop-1 accuracy、TTFT CDF、Regret CDF。全条件はCSV/JSONで確認する。resultsはgitignore済み。prepare後はコードcommitを変えずにrunする。
 
 検証済み: 構文、既存Phase 1モジュールのimport、80ケースの再現性・ID・KV整合、逆順の合成CSVで対象ID抽出、同点・順位相関、欠測試行除外、集計と図生成。実simは未実行で、合成データは性能評価ではない。2A-2以降は未実装。
+
+
+## Step 2A-1 extended: stronger baselines and distinct capacity
+
+gh200match01の実行報告（2026-12-08）: 80/80、10/10試行。全試行で予測TTFT最小選択はoracle一致、Max-free-KVは3/10、平均TTFT 680.776→77.294 ms（88.65%削減）。clean 7試行では3/7対7/7。容量選択同点率80%であるため探索結果に留める。
+
+追加の評価は既存80ケースのraw結果を変更せず再利用する。新規gh200match02では全候補のKを相異なる値とし、Max-free-KVの同点をなくす。20試行×8候補、GH200/TP1/PP1、全候補に背景負荷あり、B=2048/4096/8192、L=512/1024/2048、O=64/128（事前固定した5組）。KV収容数を3,4,5,6,8,10,12,16,20,24から重複なしで選択。負荷と容量の混在・正相関・逆相関・交差条件を巡回する。交差条件は容量不足と計算待ちのトレードオフを調べるための対照であり、実運用分布ではない。静的同時到着のままであり、稼働中の空き容量評価は別段階。
+
+追加Baseline: least-requests、Max-free-KV（同点時にleast-requests）、(C_bg+1)(L+O)/K 最小、floor(C_bg/floor(K/(L+O))) 最小（同点時にleast-requests）の4手法。全手法は同じ固定tie priorityを使用し、oracleは実測最小集合。元の定式化・校正値は変更しない。全候補完了試行、clean、clean/unsplit/rank、容量最大一意、カテゴリ別を分ける。
+
+Macで更新を取得してからDocker内で以下を実行:
+
+```bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/extended_matching.py" analyze gh200match01
+python3 "$D/extended_matching.py" prepare gh200match02 --trials 20 --seed 20261209
+python3 "$D/extended_matching.py" run gh200match02 --only t0000_g0
+python3 "$D/extended_matching.py" run gh200match02 --workers 2
+python3 "$D/extended_matching.py" analyze gh200match02
+```
+
+analyzeは再シミュレーション不要。各campaignのextended_analysis/に candidates.csv、selections.csv、metrics.json、figures/{all_complete,clean,clean_unsplit_rank}/{selection_summary,selection_cdf,prediction_accuracy}.{png,pdf}を出力。空の部分集合は図を生成しない。既存のanalysis/やfigures/は上書きしない。信頼区間は試行単位bootstrapの探索的指標。独立seedは新campaign IDを使う。prepare後のcommit変更は禁止。
+
+構文、既存モジュールimport、新旧各160候補の条件生成・再現性、容量同点なし、欠測除外、合成CSVによる6手法比較とPNG/PDF生成を確認。新規実simは未実行。
