@@ -43,17 +43,46 @@ def cases(trials, seed):
                 background=n,target_id=n,assigned_instances=[0]*(n+1),routing_policy="NEAREST")
 
 
-def prepare(path, source, trials, seed):
+def inversion_cases(trials, seed):
+    """Eight-candidate trials: fixed mechanism sweep then independent random cases."""
+    rng = random.Random(seed)
+    sweep = [32, 1, 2, 4, 8, 12, 16, 24]
+    for t in range(trials):
+        if t < len(sweep):
+            l, o, b = 1024, 64, 4096
+            # A: no capacity wave, B: one wave. Other candidates are fixed controls.
+            pairs = [(sweep[t], 40), (2, 2), (12, 2), (16, 3),
+                     (24, 4), (32, 4), (24, 5), (32, 6)]
+            mode = "weak_strong_sweep"
+        else:
+            l, o, b = [(512,64,2048),(1024,64,4096),(512,128,4096),
+                       (1024,128,8192),(2048,64,8192)][(t-len(sweep))%5]
+            pairs = [(rng.choice([1,2,4,8,16,24,32]),
+                      rng.choice([2,4,8,16,32,40])) for _ in range(8)]
+            mode = "independent_random"
+        tie = rng.sample(range(8),8)
+        for i,(n,m) in enumerate(pairs):
+            yield dict(case_id=f"t{t:04d}_g{i}", trial=t, candidate=i, seed=seed,
+                category=mode, tie_priority=tie.index(i), pp=1, batch_tokens=b,
+                input_tokens=l, output_tokens=o, kv_tokens=m*(l+o), concurrency=n+1,
+                background=n, target_id=n, assigned_instances=[0]*(n+1),
+                routing_policy="NEAREST")
+
+
+DESIGNS = {"distinct_v1": cases, "weak_strong_v1": inversion_cases}
+
+
+def prepare(path, source, trials, seed, design='distinct_v1'):
     coeff = json.loads((source/"coefficients.json").read_text())
     if any(coeff[k]!=v for k,v in sm.FROZEN.items()):
         raise ValueError("Unexpected calibration coefficients")
-    sm.prepare(path,cases(trials,seed))
+    sm.prepare(path,DESIGNS[design](trials,seed))
     if coeff["profile_hashes"]!=json.loads((path/"provenance/inputs.json").read_text()):
         raise ValueError("Profile mismatch")
     sm.write_json(path/"frozen_coefficients.json",coeff)
     sm.write_json(path/"frozen_coefficients_manifest.json",dict(
         sha256=sm.digest(path/"frozen_coefficients.json"),source=sm.campaign_id(source)))
-    sm.write_json(path/"design.json",dict(trials=trials,seed=seed,design="distinct_v1"))
+    sm.write_json(path/"design.json",dict(trials=trials,seed=seed,design=design))
     manifest=json.loads((path/"cases.json").read_text())
     sm.write_json(path/"predictions.json",{c["case_id"]:sm.predict(c,coeff) for c in manifest})
 
@@ -62,9 +91,9 @@ def validate(path):
     design=json.loads((path/"design.json").read_text())
     if "design" not in design:
         return sm.validate_design(path)
-    if design["design"]!="distinct_v1":
+    if design["design"] not in DESIGNS:
         raise ValueError("Unknown design")
-    expected=list(cases(design["trials"],design["seed"]))
+    expected=list(DESIGNS[design["design"]](design["trials"],design["seed"]))
     manifest=json.loads((path/"cases.json").read_text())
     if len(manifest)!=len(expected) or any(
         any(c.get(k)!=v for k,v in e.items()) or c["effective_k"]!=c["kv_tokens"]
@@ -208,7 +237,65 @@ def analyze(path):
     sm.write_json(out/"metrics.json",report)
     for key in ("all_complete","clean","clean_unsplit_rank"):
         figures(out/"figures"/key,subsets[key],candidates,f"{key} | n={len(subsets[key])//len(METHODS)} trials")
+    if any(r["category"]=="weak_strong_sweep" for r in candidates):
+        inversion_diagnostics(out, candidates, selected)
     print(json.dumps(report,indent=2))
+
+
+def inversion_diagnostics(out, candidates, selected):
+    """Analyze the predeclared A/B contrast even when other six runs are absent."""
+    pairs=[]
+    for t in sorted({r["trial"] for r in candidates if r["category"]=="weak_strong_sweep"}):
+        g={r["candidate"]:r for r in candidates if r["trial"]==t}
+        a,b=g[0],g[1]
+        if a["status"]!="complete" or b["status"]!="complete":
+            continue
+        pd=a["pred_ttft_ms"]-b["pred_ttft_ms"]
+        od=a["obs_ttft_ms"]-b["obs_ttft_ms"]
+        pairs.append(dict(trial=t,background_a=a["background"],pred_a_ms=a["pred_ttft_ms"],
+            pred_b_ms=b["pred_ttft_ms"],obs_a_ms=a["obs_ttft_ms"],obs_b_ms=b["obs_ttft_ms"],
+            pred_delta_ms=pd,obs_delta_ms=od,kv_waves_prefers_a=True,
+            observed_prefers_b=od>0,sign_match=(pd>0)==(od>0) and (pd<0)==(od<0),
+            clean=a["clean"] and b["clean"],rank_ok=a["rank_ok"] and b["rank_ok"]))
+    sm.save_csv(out/"mechanism_pairs.csv",pairs)
+    changes=[]
+    for t in sorted({r["trial"] for r in selected}):
+        g={r["method"]:r for r in selected if r["trial"]==t}
+        w,p=g["capacity_waves"],g["proposed"]
+        changes.append(dict(trial=t,category=p["category"],clean=p["clean"],
+            waves_candidate=w["candidate"],proposed_candidate=p["candidate"],
+            disagree=w["candidate"]!=p["candidate"],delta_ms=w["ttft_ms"]-p["ttft_ms"]))
+    sm.save_csv(out/"waves_vs_proposed.csv",changes)
+    sm.write_json(out/"mechanism_metrics.json",dict(
+        pairs_completed=len(pairs),pairs_clean=sum(r["clean"] for r in pairs),
+        observed_inversions=sum(r["observed_prefers_b"] for r in pairs),
+        sign_matches=sum(r["sign_match"] for r in pairs),
+        complete_trials=len(changes),disagreements=sum(r["disagree"] for r in changes),
+        proposed_wins=sum(r["delta_ms"]>0 for r in changes),
+        waves_wins=sum(r["delta_ms"]<0 for r in changes)))
+    if not pairs and not changes:
+        return
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig,axes=plt.subplots(1,2,figsize=(11,4.5),constrained_layout=True)
+    pairs.sort(key=lambda r:r["background_a"])
+    for key,label,style in (("pred_a_ms","A predicted","--"),("obs_a_ms","A observed","-"),
+                            ("pred_b_ms","B predicted","--"),("obs_b_ms","B observed","-")):
+        axes[0].plot([r["background_a"] for r in pairs],[r[key] for r in pairs],style,
+                     marker="o",label=label)
+    axes[0].set(xlabel="Background requests on A",ylabel="Target TTFT (ms)")
+    if pairs: axes[0].legend(fontsize=8)
+    axes[1].bar(range(len(changes)),[r["delta_ms"] for r in changes],
+                color=["#31866f" if r["delta_ms"]>=0 else "#c74b3a" for r in changes])
+    axes[1].axhline(0,color="black",lw=1)
+    axes[1].set(xlabel="Complete trial index",ylabel="Waves - Proposed TTFT (ms)")
+    for ax in axes: ax.grid(alpha=.25)
+    folder=out/"figures"
+    folder.mkdir(exist_ok=True)
+    for ext in ("png","pdf"):
+        fig.savefig(folder/f"weak_strong_mechanism.{ext}",dpi=180)
+    plt.close(fig)
 
 
 def main():
@@ -216,6 +303,7 @@ def main():
     p.add_argument("action",choices=("prepare","run","analyze"))
     p.add_argument("campaign")
     p.add_argument("--source",default="gh200cal01")
+    p.add_argument("--design",choices=tuple(DESIGNS),default="distinct_v1",help="prepare only; stored design is used for run/analyze")
     p.add_argument("--trials",type=int,default=20)
     p.add_argument("--seed",type=int,default=20261209)
     p.add_argument("--workers",type=int,default=1)
@@ -224,7 +312,7 @@ def main():
     a=p.parse_args()
     if a.trials<1:p.error("Positive trials required")
     path=sm.resolve_campaign(a.campaign,root=sm.PHASE/"results")
-    if a.action=="prepare":prepare(path,sm.resolve_campaign(a.source),a.trials,a.seed)
+    if a.action=="prepare":prepare(path,sm.resolve_campaign(a.source),a.trials,a.seed,a.design)
     elif a.action=="run":
         validate(path)
         os.environ["MATCHING_TRACE_PREFILL"]="1"
