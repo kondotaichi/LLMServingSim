@@ -69,7 +69,60 @@ def inversion_cases(trials, seed):
                 routing_policy="NEAREST")
 
 
-DESIGNS = {"distinct_v1": cases, "weak_strong_v1": inversion_cases}
+def alignment_cases(trials, seed):
+    """Matched quartets: independently relax batch and KV alignment."""
+    rng = random.Random(seed)
+    for start in range(0, trials, 4):
+        b, aligned, unaligned, o = [(4096,1024,1536,64),
+            (4096,1024,2000,128),(4096,2048,3072,64),
+            (8192,2048,3008,128)][(start//4)%4]
+        # Same nominal slot counts, background loads and tie order in each quartet.
+        loads = rng.sample([1,2,3,4,6,8,12,16,20,24,32],8)
+        slots = rng.sample([2,3,4,5,6,8,12,16,24,40],8)
+        fractions = [rng.choice([.25,.5,.75]) for _ in range(8)]
+        tie = rng.sample(range(8),8)
+        for j in range(min(4,trials-start)):
+            t = start+j
+            l = unaligned if j & 1 else aligned
+            mode = ("aligned_control","batch_unaligned","kv_unaligned","both_unaligned")[j]
+            for i,(n,m,f) in enumerate(zip(loads,slots,fractions)):
+                seq=l+o
+                k=m*seq+(16*int(f*seq/16) if j & 2 else 0)
+                yield dict(case_id=f"t{t:04d}_g{i}",trial=t,candidate=i,seed=seed,
+                    category=mode,tie_priority=tie.index(i),pp=1,batch_tokens=b,
+                    input_tokens=l,output_tokens=o,kv_tokens=k,concurrency=n+1,
+                    background=n,target_id=n,assigned_instances=[0]*(n+1),
+                    routing_policy="NEAREST")
+
+
+def predict_case(c, coeff):
+    """Frozen coefficients; extrapolate the burst formula only off its domain.
+
+    The completion-batch approximation counts earlier chunks as weak waiting;
+    it does not explicitly simulate interleaved decode or partial KV admission.
+    """
+    b,l,o,k,n = (c[x] for x in ("batch_tokens","input_tokens","output_tokens",
+                                "effective_k","concurrency"))
+    if b%l == 0:
+        return sm.predict(c,coeff)
+    if not (0<l<=b and (l+o)%16==0 and k%16==0 and k>=l+o):
+        raise ValueError("Unsupported alignment case")
+    rank=c["target_id"]+1
+    alpha=coeff["alpha"]
+    gamma=coeff["gamma"]["1"]
+    batch=(rank*l+b-1)//b
+    slots=k//(l+o)
+    pf=alpha*min(b,n*l-(batch-1)*b)
+    weak=alpha*b*(batch-1)
+    strong=gamma*(o-1)*((rank-1)//slots)
+    if slots<b//l and n>slots:
+        pf=alpha*l*min(slots,n-((rank-1)//slots)*slots)
+    return dict(pred_prefill_ms=pf,pred_weak_ms=weak,pred_strong_ms=strong,
+                pred_ttft_ms=pf+weak+strong)
+
+
+DESIGNS = {"distinct_v1": cases, "weak_strong_v1": inversion_cases,
+           "alignment_v1": alignment_cases}
 
 
 def prepare(path, source, trials, seed, design='distinct_v1'):
@@ -84,7 +137,7 @@ def prepare(path, source, trials, seed, design='distinct_v1'):
         sha256=sm.digest(path/"frozen_coefficients.json"),source=sm.campaign_id(source)))
     sm.write_json(path/"design.json",dict(trials=trials,seed=seed,design=design))
     manifest=json.loads((path/"cases.json").read_text())
-    sm.write_json(path/"predictions.json",{c["case_id"]:sm.predict(c,coeff) for c in manifest})
+    sm.write_json(path/"predictions.json",{c["case_id"]:predict_case(c,coeff) for c in manifest})
 
 
 def validate(path):
@@ -101,7 +154,7 @@ def validate(path):
         raise ValueError("Case manifest mismatch")
     coeff=sm.coefficients(path)
     predictions=json.loads((path/"predictions.json").read_text())
-    if predictions!={c["case_id"]:sm.predict(c,coeff) for c in manifest}:
+    if predictions!={c["case_id"]:predict_case(c,coeff) for c in manifest}:
         raise ValueError("Prediction mismatch")
     return manifest,predictions
 
