@@ -961,6 +961,16 @@ class Scheduler:
         batch.finish_time_ns = finish
         batch_dur = finish - batch.batch_time
         self.batch_busy_intervals_ns.append((batch.batch_time, finish))
+        # Opt-in calibration trace for the BEA-inspired matching baseline.
+        # Log batch composition at construction (before request state updates).
+        if os.environ.get('MATCHING_TRACE_BEA') == '1':
+            prefill_work = sum(q * k + q * (q + 1) // 2
+                               for q, k in zip(batch.prefill_q_list, batch.prefill_k_list))
+            self.logger.info(
+                'MATCHING_BEA batch=%d duration_ns=%d tokens=%d decode=%d prefill=%d',
+                batch.batch_id, batch_dur, batch.total_len,
+                sum(batch.decode_k_list), prefill_work)
+
 
         if batch.gpu_compute_cycles_by_sys:
             batch_gpu_inference_ns = 0
