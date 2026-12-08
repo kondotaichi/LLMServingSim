@@ -128,9 +128,9 @@ analyzeは再シミュレーション不要。各campaignのextended_analysis/�
 
 構文、既存モジュールimport、新旧各160候補の条件生成・再現性、容量同点なし、欠測除外、合成CSVによる6手法比較とPNG/PDF生成を確認。新規実simは未実行。
 
-## Follow-up evaluations: match03–07
+## Follow-up evaluations
 
-[検証計画（全5パターン）](FOLLOWUP_EVALUATION.md)。match02でKV waves then loadとProposedが20/20でoracle一致したことを踏まえ、Weak/Strong Queueingの逆転、PP構成、異種GPU、異長・連続到着、通信条件を分けて検証する。match03は実装済み・実sim未実行。match04–07は計画策定済み、未実装・未実行。
+[現行ロードマップと旧計画](FOLLOWUP_EVALUATION.md) を参照。match01–06bは評価済み。次はmatch06cでWait/Evictionの機構比較を行い、match07–09でPPと非同期到着へ拡張、match10で未知出力長とWait/Eviction決定を統合する。
 
 ## match03: Weak / Strong Queueing inversion
 
@@ -272,7 +272,7 @@ MAE/RMSE/MAPE/bias/R²、Queueing MAE、Top-1 accuracy、regret、選択TTFTを�
 
 ### 制約・今後の拡張
 
-Eviction/Reloadの時間は未実装。進行不能時は旧予測にフォールバックし、カバレッジを別に報告する。既定seedの入力384ケースに対する予測のみの検査では288件対応、96件フォールバック。これは実測による精度評価ではない。全件の新旧比較は未確認。
+Eviction/Reloadの時間は未実装。進行不能時は旧予測にフォールバックし、カバレッジを別に報告する。既定seedの入力384ケースに対する予測のみの検査では288件対応、96件フォールバック。これは実測による精度評価ではない。その後の観測結果はmatch06b節と関連資料を参照。
 
 次は非preemption領域とeviction発生領域を区別して評価し、必要に応じてEviction/Reload、非同期到着、残り出力長の不確実性を扱う。PP拡張ではstage別のKV予算（byte単位）と1 token当たりKV量 $\kappa_s$ を使う。
 
@@ -304,3 +304,9 @@ python3 "$D/eviction_matching.py" analyze gh200match05 --output gh200match06b
 評価: confusion matrix、precision/recall、predicted-safe全件のTTFT誤差（実測cleanで事後フィルタしない）、候補残存率、全候補riskの試行数、選択精度・regret・選択先のEviction率。risk_screenedはsafe候補を優先して推定TTFT最小を選び、全候補riskなら旧wave推定にフォールバックする。これは比較用の暫定方針で、Eviction-aware遅延推定ではない。Oracleは除外前の全8候補から選ぶ。欠損試行は選択評価から除外し件数を記録する。
 
 match05の再利用なので独立検証ではなく、将来のPP2・非同期到着・未知出力長の実験で適用領域を再評価する。Evictionが常に起きないとは仮定しない。
+
+### match06b結果と今後の方針（2026-12-08）
+
+384/384完了。対象TTFT以前の明示的Evictionは96件、predicted-safeは288件で判定accuracy/precision/recallは100%。全runでは追加17件がTTFT以降に発生。safeのTTFT MAE=12.32 ms、MAPE=3.46%、R²=0.99931。48試行でrisk-screenedとdynamic-fallbackはともにoracle一致48/48、選択先のEviction 0/48。したがって事前判定の妥当性は確認したが、導入による追加のEviction削減は未実証。既知長・PP1・同時到着、同一データ再分析の制約あり。
+
+[Strong queuingとEvictionのトレードオフ](EVICTION_QUEUEING_TRADEOFF.md) に現時点の機構、数式、評価結果、match06cの対照実験とmatch10の意思決定集合を整理した。次はmatch06c、PP2拡張はmatch07。詳細な方針選択はmatch10で統合する。最新の実験順は [FOLLOWUP_EVALUATION.md](FOLLOWUP_EVALUATION.md) に従う。
