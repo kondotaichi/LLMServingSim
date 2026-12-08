@@ -127,3 +127,7 @@ python3 "$D/extended_matching.py" analyze gh200match02
 analyzeは再シミュレーション不要。各campaignのextended_analysis/に candidates.csv、selections.csv、metrics.json、figures/{all_complete,clean,clean_unsplit_rank}/{selection_summary,selection_cdf,prediction_accuracy}.{png,pdf}を出力。空の部分集合は図を生成しない。既存のanalysis/やfigures/は上書きしない。信頼区間は試行単位bootstrapの探索的指標。独立seedは新campaign IDを使う。prepare後のcommit変更は禁止。
 
 構文、既存モジュールimport、新旧各160候補の条件生成・再現性、容量同点なし、欠測除外、合成CSVによる6手法比較とPNG/PDF生成を確認。新規実simは未実行。
+
+## Follow-up evaluations: match03–07
+
+[検証計画（全5パターン）](FOLLOWUP_EVALUATION.md)。match02でKV waves then loadとProposedが20/20でoracle一致したことを踏まえ、Weak/Strong Queueingの逆転、PP構成、異種GPU、異長・連続到着、通信条件を分けて検証する。match03–07は計画策定済み、未実装・未実行。
