@@ -130,4 +130,46 @@ analyzeは再シミュレーション不要。各campaignのextended_analysis/�
 
 ## Follow-up evaluations: match03–07
 
-[検証計画（全5パターン）](FOLLOWUP_EVALUATION.md)。match02でKV waves then loadとProposedが20/20でoracle一致したことを踏まえ、Weak/Strong Queueingの逆転、PP構成、異種GPU、異長・連続到着、通信条件を分けて検証する。match03–07は計画策定済み、未実装・未実行。
+[検証計画（全5パターン）](FOLLOWUP_EVALUATION.md)。match02でKV waves then loadとProposedが20/20でoracle一致したことを踏まえ、Weak/Strong Queueingの逆転、PP構成、異種GPU、異長・連続到着、通信条件を分けて検証する。match03は実装済み・実sim未実行。match04–07は計画策定済み、未実装・未実行。
+
+## match03: Weak / Strong Queueing inversion
+
+既存の `extended_matching.py` に `weak_strong_v1` を追加。既存の match01/02 の設計・分析は変更しない。
+最初の8試行は固定A/B機構対照（g0=容量待ちなしで負荷をsweep、g1=容量待ち1回）。
+残りは独立seedに従うランダム条件。固定対照とランダム条件は別集計する。
+予測上のA/B逆転は選択結果・実simで確認するまでは仮説に留まる。
+
+```bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/extended_matching.py" prepare gh200match03 --design weak_strong_v1 --trials 28 --seed 20261210
+python3 "$D/extended_matching.py" run gh200match03 --only t0000_g0
+python3 "$D/extended_matching.py" run gh200match03 --only t0000_g1
+python3 "$D/extended_matching.py" analyze gh200match03
+python3 "$D/extended_matching.py" run gh200match03 --workers 4
+python3 "$D/extended_matching.py" analyze gh200match03
+```
+
+計224候補。最初の2ケースだけでも mechanism_pairs.csv にA/Bの予測・観測を出力する（8候補の選択精度は試行完了後のみ）。
+追加出力は extended_analysis/{mechanism_pairs.csv,mechanism_metrics.json,waves_vs_proposed.csv,figures/weak_strong_mechanism.{png,pdf}}。
+中断時は既存runのprovenance規則に従う。prepareからrun完了まではgit pullしない。
+
+## BEA-inspired baseline (探索的な再実装)
+
+参考: Patel et al., [Mind the Delay](https://arxiv.org/abs/2607.18253v2), Section 4.1。
+公式実装の再現ではなく、BEAのバッチ進展方式と4特徴の実行時間回帰をLLMServingSimのPP1・等長同時到着条件に適応したもの。
+KVブロック単位の増分確保、decode優先、chunked prefillをモデル化する。
+evictionが必要なケースは非対応と記録し、完全な8候補予測が揃う試行のみ直接比較する。カバレッジを報告する。
+実際の出力長を知る理想情報条件であり、実運用の出力長予測・動的arrival、PP2、WANには未対応。
+評価ケースの観測時間を係数推定へ用いない。独立36ケース（入力長256/1536で学習、768でholdout）を使う。
+
+```bash
+python3 "$D/bea_matching.py" prepare gh200bea01
+python3 "$D/bea_matching.py" run gh200bea01 --workers 4
+python3 "$D/bea_matching.py" fit gh200bea01
+python3 "$D/bea_matching.py" compare gh200match03 --calibration gh200bea01
+```
+
+fit は全校正ケース完了かつcleanを要求する。バッチ特徴と時刻は校正でのみ環境変数 MATCHING_TRACE_BEA を有効にして収集。
+校正の holdout MAE、非正の予測数を確認してから比較結果を解釈する。
+評価の出力先は bea_analysis/{candidates.csv,selections.csv,metrics.json}。予測経路では評価ログを使わず、観測TTFTは後から比較する。
+現時点の検証は Python 構文、既存モジュールimport、224候補の再現性、合成データでの図生成、静的replay smoke のみ。実sim・実係数fit・論文の数値再現は未検証。
