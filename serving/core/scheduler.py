@@ -163,6 +163,58 @@ class Scheduler:
         req.scheduler_batch_num_seqs = len(batch_req)
         req.scheduler_prefill_tokens_ahead = tokens_ahead
 
+
+    def _matching06c_policy(self, batch_req, current):
+        """Opt-in, PP1 three-request paired experiment; no effect by default."""
+        policy = os.environ.get("MATCHING_06C_POLICY")
+        if not policy:
+            return batch_req, 0
+        if (policy not in ("wait", "reactive", "proactive") or self.pp_size != 1
+                or self.enable_prefix_caching or not self.enable_chunked_prefill):
+            raise ValueError("Unsupported match06c scheduler configuration")
+        target = next((r for r in batch_req if r.id == 2), None)
+        if target is None:
+            return batch_req, 0
+        # At a PP1 scheduling boundary, all active requests are in the pool.
+        active = [r for r in batch_req if r.id != 2]
+        if not getattr(self, "_matching06c_seen", False):
+            self._matching06c_seen = True
+            self.logger.info("MATCHING_06C_STATE time=%d active=%s", current,
+                             ",".join("%d:%d:%d" % (r.id, r.num_computed_tokens, r.output)
+                                      for r in active))
+            if {r.id for r in active} != {0, 1} or any(r.is_prefill() or r.evict for r in active):
+                raise ValueError("match06c needs two resident decoding backgrounds at target arrival")
+        if policy == "reactive":
+            return batch_req, 0
+        victim_id = getattr(self, "_matching06c_victim", None)
+        if victim_id is not None:
+            # Hold victim until target completion, then normal legacy reload.
+            return [r for r in batch_req if r.id != victim_id], 0
+        if not target.is_prefill():
+            return batch_req, 0
+        # Conservative final-length reservation in bytes (block=16).
+        def reserved(req):
+            return self.memory.get_kv(((req.output + 15) // 16) * 16)
+        capacity = self.memory.mem_for_kv
+        if sum(reserved(r) for r in batch_req) <= capacity:
+            return batch_req, 0
+        if policy == "wait":
+            return active, 0
+        victim = next((r for r in active if r.id == 1 and not r.evict), None)
+        if victim is None or sum(reserved(r) for r in batch_req if r is not victim) > capacity:
+            # Cannot safely make the target resident using this fixed victim.
+            return active, 0
+        size = self.memory.get_evict_kv(victim)
+        if not self.memory.is_avail(size * self.num_npus, Device.CPU):
+            raise ValueError("match06c CPU capacity insufficient")
+        victim.evict = True
+        self.memory.free(size, Device.NPU)
+        self.memory.allocate(size * self.num_npus, Device.CPU)
+        self._matching06c_victim = victim.id
+        self.logger.info("MATCHING_06C_PROACTIVE time=%d victim=%d bytes=%d", current, victim.id, size)
+        self.logger.info("Eviction of the request #%d", victim.id)
+        return [r for r in batch_req if r is not victim], size
+
     # batch the request scheduling method
     def schedule_base(self, current, sys, batch_id=-1):
         # first NPU to process new batch
@@ -194,6 +246,8 @@ class Scheduler:
                 and not (req.is_prefill() and current < req.kv_ready_time_ns)
             ]
 
+            batch_req, matching06c_evict_size = self._matching06c_policy(batch_req, current)
+
             # max_num_seqs limits total running requests (vLLM behavior)
             running_reqs = sum(len(b.requests) for b in self.inflight)
             available_slots = max(0, int(self.max_num_seqs) - running_reqs)
@@ -207,7 +261,7 @@ class Scheduler:
             batch_req = batch_req[:batch_len]
 
             kv_size = 0
-            evict_size = 0
+            evict_size = matching06c_evict_size
 
             # Get decode requests for preemption decisions
             gen_req = [req for req in batch_req if not req.is_prefill()]
