@@ -12,8 +12,8 @@
 | match05 | 入出力長の不均一性、固定Waveの限界 | 384ケース評価済み |
 | match06 | 動的KV予算、個別完了解放 | match05再分析済み |
 | match06b | 対象TTFT以前のEviction判定とsafe TTFT推定 | 384ケース評価済み |
-| match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 実装済み・実sim未実行 |
-| match07 | 動的KV・Eviction判定をPP2へ拡張、段別容量・通信 | 計画 |
+| match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 27/27完了、9有効対照（ユーザ報告） |
+| match07 | 動的KV・Eviction判定をPP2へ拡張、2段pipeline近似 | pilot実装済み・未実行 |
 | match08 | 固定PP1/PP2混在候補から選択 | 計画 |
 | match09 | 非同期到着、実行中要求・残存長・状態更新 | 計画 |
 | match10 | 未知出力長＋サーバとWait/Evict方針の同時選択 | 計画 |
@@ -22,7 +22,14 @@
 
 異種GPUは独立校正・同一モデルのprofile整備後に追加する別軸とし、必須のmatch番号には割り当てない。PP混在時は論理インスタンス数と物理GPU総数を区別する。PP1/PP2混在例はPP1×4、PP2×2（物理8台、論理6候補）。match06cではEvictionが有利な条件が存在するかを先に実測し、詳細予測器と決定集合の統合はmatch10で行う。match10の未知出力長検証は維持し、既知長条件から段階的に拡張する。
 
-機構・定式化・match06b数値・match06c/10評価計画は [EVICTION_QUEUEING_TRADEOFF.md](EVICTION_QUEUEING_TRADEOFF.md) を参照。現時点ではEvictionの許可によるTTFT改善、判定導入による追加のEviction削減を実証していない。
+機構・定式化・match06b数値・match06c/10評価計画は [EVICTION_QUEUEING_TRADEOFF.md](EVICTION_QUEUEING_TRADEOFF.md) を参照。match06cではEvictionを伴う受入でTTFT改善を確認したが、マッチングの性能改善は未検証。match06d（早期復元の最適化）は必須とせず、match07へ進む。詳細は下記。
+
+
+## match06c結果・match07 pilot（2026-12-09）
+
+match06c: `gh200match06c_retry01` のユーザ報告では27/27完了、全9対照有効。既知長・PP1、背景2件、対象100ms到着。ReactiveのWait比TTFT短縮は全9条件平均493.744ms（改善3/9、3/3で背景最大TBT<=200ms）。Proactiveは987.003ms（改善6/9、0/6で背景最大TBT<=200ms）。K=4096でReactiveはEvictionなし、Proactiveは1回の退避・復元。K=4736で両者1回ずつ退避・復元するが最大TBTはそれぞれ33.157ms、約386ms。K=6144では全手法同一。実際のEvictionの前後時刻は未確認。Proactiveの対象完了まで復元を禁止する設計は機構対照であり最適方針ではない。今回はEviction自体の最適化に進まず、match10で意思決定集合への統合を検討する。
+
+match07: `scripts/pipeline_matching.py`。4固定workload×B={2048,4096}×論理K={3072,4096,8192}×PP={1,2}、24組48ケース。同じ論理Kの対照であり同じ物理GPU数・VRAM量の公平比較ではない。全件同時到着、既知入出力長、GH200/BF16/TP1、prefix cachingなし、基準16 GB/s・20us。PP1はmatch06予測器を変更せず使用。PP2は各段同一時間の近似、最大2 in-flight、段ごとに処理を直列化、バッチ投入時に論理KVを確保、最終段完了後にtoken進捗・個別完了解放を反映。alphaとgamma1/2は既存校正値を固定。段別実測時間・非対称容量・明示的activation転送時間は未モデル化。PP2のPrefill serviceは対象バッチの投入から完了までの時間（pipeline内待ち込み）、残りをqueueとする。Evictionリスクは予測が進行不能となった場合であり、発生の保証ではない。対象TTFT前のログラベルと比較し、unsupportedにTTFTを捏造しない。Phase1の既存条件やmatch05の一部workloadと重複するため完全独立評価とは呼ばない。match08に先立つpilotとしてPP2の誤差・リスク判定・不足モデル要素を評価する。
 
 ## 初期計画（履歴・旧番号、現行実験とは対応しない場合がある）
 
