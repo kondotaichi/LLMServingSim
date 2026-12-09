@@ -111,7 +111,7 @@ def prepare(campaign, case_list=None, config_factory=config_for):
     write_json(campaign / "cases.json", manifest)
 
 
-def run(campaign, only, timeout, workers=1):
+def run(campaign, only, timeout, workers=1, case_env=None):
     if type(workers) is not int or workers < 1:
         raise ValueError('workers must be a positive integer')
     provenance = campaign / "provenance"
@@ -158,7 +158,8 @@ def run(campaign, only, timeout, workers=1):
             try:
                 with subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
                                       start_new_session=True,
-                                      env=dict(os.environ, TEMPORARILY_DISABLE_PROTOBUF_VERSION_CHECK="true")) as p:
+                                      env={**os.environ, "TEMPORARILY_DISABLE_PROTOBUF_VERSION_CHECK": "true",
+                                           **(case_env(c) if case_env else {})}) as p:
                     try:
                         code = p.wait(timeout=timeout)
                         result.update(status="complete" if code == 0 else "failed",
