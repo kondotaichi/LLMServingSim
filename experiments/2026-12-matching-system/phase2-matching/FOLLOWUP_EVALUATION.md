@@ -12,7 +12,7 @@
 | match05 | 入出力長の不均一性、固定Waveの限界 | 384ケース評価済み |
 | match06 | 動的KV予算、個別完了解放 | match05再分析済み |
 | match06b | 対象TTFT以前のEviction判定とsafe TTFT推定 | 384ケース評価済み |
-| match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 次に実施（未実装） |
+| match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 実装済み・実sim未実行 |
 | match07 | 動的KV・Eviction判定をPP2へ拡張、段別容量・通信 | 計画 |
 | match08 | 固定PP1/PP2混在候補から選択 | 計画 |
 | match09 | 非同期到着、実行中要求・残存長・状態更新 | 計画 |
