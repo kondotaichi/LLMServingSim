@@ -237,7 +237,7 @@ def self_test():
     p=predict(c,coeff)
     assert p is not None
     assert abs(p["pred_ttft_ms"]-2*1024*coeff["alpha"])<1e-6
-    assert predict(dict(c,effective_k=1024),coeff) is None
+    assert predict(dict(c,effective_k=1024,request_lengths=[[1024,64]]*3),coeff) is None
     assert len(list(cases()))==48
     print("match07 self-test passed: 24 pairs, 48 cases")
 
