@@ -310,3 +310,28 @@ match05の再利用なので独立検証ではなく、将来のPP2・非同期�
 384/384完了。対象TTFT以前の明示的Evictionは96件、predicted-safeは288件で判定accuracy/precision/recallは100%。全runでは追加17件がTTFT以降に発生。safeのTTFT MAE=12.32 ms、MAPE=3.46%、R²=0.99931。48試行でrisk-screenedとdynamic-fallbackはともにoracle一致48/48、選択先のEviction 0/48。したがって事前判定の妥当性は確認したが、導入による追加のEviction削減は未実証。既知長・PP1・同時到着、同一データ再分析の制約あり。
 
 [Strong queuingとEvictionのトレードオフ](EVICTION_QUEUEING_TRADEOFF.md) に現時点の機構、数式、評価結果、match06cの対照実験とmatch10の意思決定集合を整理した。次はmatch06c、PP2拡張はmatch07。詳細な方針選択はmatch10で統合する。最新の実験順は [FOLLOWUP_EVALUATION.md](FOLLOWUP_EVALUATION.md) に従う。
+
+
+## match06c: Wait / Reactive / Proactive Eviction (実装済み・実sim未実行)
+
+PP1/GH200、背景2件（各入力1536、出力64/256/512）が時刻0に到着、対象1件（入力1536、出力64）は100msに到着。K=4096/4736/6144、B=8192、9条件×3方針=27ケース。背景2件は単独で最終KVまで収容できる。対象到着後の最初のscheduler境界で背景が両方resident decodeであることを検査する。
+
+- wait: 対象を含む最終KV予約量がK内に収まるまで対象は待機。既存2件は自然完了できる設計。
+- reactive: 既存legacy schedulerの挙動を維持。
+- proactive: 同じ予約条件で不足時のみ背景ID1をCPUに退避し、対象ID2の完了までID1を保持。その後既存reload経路で復元する。固定victimの機構対照で最適victim選択ではない。既存のbatch evict/load bytes経路を使用する。
+- 実験専用MATCHING_06C_POLICYを子プロセス単位に設定。未設定で既定挙動を維持。PP1・prefix cachingなし・chunked prefillのみ対応。CPU–GPU帯域は初期対照では固定（感度分析は後続）。
+- initial state（sim時刻、背景ID、処理済みtoken、全長）を比較し、一致しないpair、失敗/欠損は除外理由を記録。ITL列からTBTを算出し、対象TTFT改善と背景TBT/E2E増加を比較する。TTFT 2s/TBT 200msは参照閾値。
+
+~~~bash
+D=experiments/2026-12-matching-system/phase2-matching/scripts
+python3 "$D/eviction_tradeoff.py" self-test
+python3 "$D/eviction_tradeoff.py" prepare gh200match06c
+python3 "$D/eviction_tradeoff.py" run gh200match06c --only p00_wait
+python3 "$D/eviction_tradeoff.py" run gh200match06c --only p00_reactive
+python3 "$D/eviction_tradeoff.py" run gh200match06c --only p00_proactive
+python3 "$D/eviction_tradeoff.py" analyze gh200match06c
+python3 "$D/eviction_tradeoff.py" run gh200match06c --workers 4
+python3 "$D/eviction_tradeoff.py" analyze gh200match06c
+~~~
+
+既存runは変更しない。prepare以降はHEAD・tracked diff・submoduleを固定する。出力は results/gh200match06c/analysis/{metrics.json,candidates.csv,paired.csv,tradeoff.png,tradeoff.pdf}。self-testと構文・合成hookテストは成功、実simの挙動・転送時間・観測結果は未確認。match10まで詳細なEviction-aware予測器をfitしない。
