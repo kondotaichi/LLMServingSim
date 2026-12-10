@@ -2609,6 +2609,11 @@ class Router:
             req_data = self._pending_requests[self._pending_idx]
             if req_data['arrival_time_ns'] > current_time_ns:
                 break
+            if os.environ.get("MATCHING_09A_TARGET") == str(req_data["index"]):
+                from .matching_snapshot import capture
+                self.logger.info("MATCHING_09A %s", json.dumps(
+                    capture(self.schedulers, req_data, current_time_ns),
+                    separators=(",", ":")))
             self._record_initial_capacity_context(req_data)
             self._record_user_activity(req_data, current_time_ns)
 
