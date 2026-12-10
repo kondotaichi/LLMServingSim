@@ -14,7 +14,7 @@
 | match06b | 対象TTFT以前のEviction判定とsafe TTFT推定 | 384ケース評価済み |
 | match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 27/27完了、9有効対照（ユーザ報告） |
 | match07 | 動的KV・Eviction判定をPP2へ拡張、2段pipeline近似 | 48/48完了、24対照（ユーザ報告） |
-| match08 | 固定PP1/PP2混在候補から選択 | 実装済み・実行待ち |
+| match08 | 固定PP1/PP2混在候補から選択 | 144/144完了、24試行 |
 | match09 | 非同期到着、実行中要求・残存長・状態更新 | 計画 |
 | match10 | 未知出力長＋サーバとWait/Evict方針の同時選択 | 計画 |
 | Phase 3 | WAN-aware matching、拠点間負荷偏在 | 計画 |
@@ -46,6 +46,11 @@ gh200match07: 48/48完了、24対照。対象TTFT以前のEviction判定はPP1 T
 ## match08 implementation (2026-12-10)
 
 `scripts/mixed_pp_matching.py`: default 24 trials, six independent single-instance counterfactuals per trial (144 cases), fixed PP1×4 + PP2×2 placement (8 GPUs conceptually). Shared physical VRAM per rank derives from PP1 logical K anchors 4096/8192/16384, with actual PP-specific logical capacity obtained from MemoryModel. Four load categories balanced/pp2_busy/pp1_busy/random; candidate-specific B=2048/4096, heterogeneous known lengths, common target per trial, frozen match07 predictor. Baselines: free KV, least requests, KV then load, load ratio, FIFO capacity waves, least pending input tokens, PP-normalized pending input. Proposed chooses minimum predicted TTFT among supported candidates; all-risk fallback is FIFO capacity waves, not an eviction-aware timing predictor. Report all-candidate oracle regret, supported-candidate oracle regret, all-risk coverage, PP selection fraction, pre-TTFT eviction labels and PP-specific supported errors. No online multi-user routing claim. Self-test and simulator runs must be executed in the local simulator environment; no results claimed yet.
+
+
+## match08 results (2026-12-10)
+
+gh200match08: 144/144 candidates, 24/24 trials, fixed 4 PP1 + 2 PP2. [Selections](reported-results/match08_selections.csv) (216 rows) and [recomputed summary](reported-results/match08_summary.json) archived from user-provided console output. Proposed: 23/24 correct, mean TTFT 105.5457 ms, mean regret 0.4006 ms. Oracle: 105.1451 ms. PP-normalized pending: 22/24, 107.5095 ms, regret 2.3644 ms; only 1.83% mean TTFT reduction against this strong baseline. Three differing selections (trials 1,9,20), proposed gains -9.6141,+36.2141,+20.5321 ms. Capacity waves: 21/24, 110.0962 ms. No all-risk trials, no pre-TTFT eviction in proposed or oracle choices. PP1 candidate eviction classification TP51 TN45 FP0 FN0; PP2 TN48, no positive events so PP2 recall undefined. Supported TTFT MAE PP1 23.0536 ms, PP2 5.9228 ms. Single seed and simultaneous arrivals; no statistical superiority claim. Full local campaign not retrieved; preserve it separately. Move to asynchronous arrivals and measured pre-decision state, with no coefficient refit.
 
 ## 初期計画（履歴・旧番号、現行実験とは対応しない場合がある）
 
