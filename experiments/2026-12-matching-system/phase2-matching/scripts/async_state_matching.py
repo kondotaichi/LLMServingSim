@@ -63,11 +63,16 @@ def snapshot(log):
 
 
 def check_state(c,s):
-    if s["schema"]!="matching09a_v1" or s["target_id"]!=c["target_id"]:
+    if s["schema"] not in ("matching09a_v1","matching09a_v2") or s["target_id"]!=c["target_id"]:
         raise ValueError("Wrong snapshot schema/target")
     l,o=c["request_lengths"][c["target_id"]]
-    if (s["input_tokens"],s["output_tokens"],s["nominal_arrival_ns"])!=(l,o,c["arrivals"][c["target_id"]]):
-        raise ValueError("Target metadata mismatch")
+    # v1 logged the router's total sequence length for the target only.
+    # Background request_state already logged generated output length.
+    output = s["output_tokens"] - s["input_tokens"] if s["schema"]=="matching09a_v1" else s["output_tokens"]
+    observed = (s["input_tokens"],output,s["nominal_arrival_ns"])
+    expected = (l,o,c["arrivals"][c["target_id"]])
+    if observed != expected:
+        raise ValueError(f"Target metadata mismatch: observed={observed}, expected={expected}, schema={s['schema']}")
     now=s["decision_ns"]
     if now<s["nominal_arrival_ns"] or len(s["instances"])!=1:
         raise ValueError("Invalid decision time or instance count")
