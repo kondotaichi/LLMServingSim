@@ -13,7 +13,7 @@
 | match06 | 動的KV予算、個別完了解放 | match05再分析済み |
 | match06b | 対象TTFT以前のEviction判定とsafe TTFT推定 | 384ケース評価済み |
 | match06c | Wait / Reactive / Proactive Evictionのpaired機構比較 | 27/27完了、9有効対照（ユーザ報告） |
-| match07 | 動的KV・Eviction判定をPP2へ拡張、2段pipeline近似 | pilot実装済み・未実行 |
+| match07 | 動的KV・Eviction判定をPP2へ拡張、2段pipeline近似 | 48/48完了、24対照（ユーザ報告） |
 | match08 | 固定PP1/PP2混在候補から選択 | 計画 |
 | match09 | 非同期到着、実行中要求・残存長・状態更新 | 計画 |
 | match10 | 未知出力長＋サーバとWait/Evict方針の同時選択 | 計画 |
@@ -30,6 +30,17 @@
 match06c: `gh200match06c_retry01` のユーザ報告では27/27完了、全9対照有効。既知長・PP1、背景2件、対象100ms到着。ReactiveのWait比TTFT短縮は全9条件平均493.744ms（改善3/9、3/3で背景最大TBT<=200ms）。Proactiveは987.003ms（改善6/9、0/6で背景最大TBT<=200ms）。K=4096でReactiveはEvictionなし、Proactiveは1回の退避・復元。K=4736で両者1回ずつ退避・復元するが最大TBTはそれぞれ33.157ms、約386ms。K=6144では全手法同一。実際のEvictionの前後時刻は未確認。Proactiveの対象完了まで復元を禁止する設計は機構対照であり最適方針ではない。今回はEviction自体の最適化に進まず、match10で意思決定集合への統合を検討する。
 
 match07: `scripts/pipeline_matching.py`。4固定workload×B={2048,4096}×論理K={3072,4096,8192}×PP={1,2}、24組48ケース。同じ論理Kの対照であり同じ物理GPU数・VRAM量の公平比較ではない。全件同時到着、既知入出力長、GH200/BF16/TP1、prefix cachingなし、基準16 GB/s・20us。PP1はmatch06予測器を変更せず使用。PP2は各段同一時間の近似、最大2 in-flight、段ごとに処理を直列化、バッチ投入時に論理KVを確保、最終段完了後にtoken進捗・個別完了解放を反映。alphaとgamma1/2は既存校正値を固定。段別実測時間・非対称容量・明示的activation転送時間は未モデル化。PP2のPrefill serviceは対象バッチの投入から完了までの時間（pipeline内待ち込み）、残りをqueueとする。Evictionリスクは予測が進行不能となった場合であり、発生の保証ではない。対象TTFT前のログラベルと比較し、unsupportedにTTFTを捏造しない。Phase1の既存条件やmatch05の一部workloadと重複するため完全独立評価とは呼ばない。match08に先立つpilotとしてPP2の誤差・リスク判定・不足モデル要素を評価する。
+
+
+## match07結果（2026-12-10、ユーザ提供の実行出力）
+
+gh200match07: 48/48完了、24対照。対象TTFT以前のEviction判定はPP1 TP8/TN16/FP0/FN0、PP2 TP15/TN9/FP0/FN0。PP1 supported 16/24、MAE 33.8406ms、MAPE 5.6547%、RMSE 51.9173ms、bias +33.8406ms、R² .997907。PP2 supported 9/24、MAE 4.2614ms、MAPE 2.4683%、RMSE 7.1727ms、bias +2.1888ms、R² .999012。clean supported PP1 15件 MAE 34.6057ms、PP2 8件 MAE 2.2609ms。推定対象集合が異なるためPP別MAEの直接優劣比較は不可。post_ttft_riskは予測の時間範囲外であり主評価に用いない。
+
+[ユーザ提供のpaired.csv](reported-results/match07_paired.csv) から再集計: 両方supportedの9/24対照（PP1勝1、PP2勝8）でTTFT差の符号9/9一致、差のMAE 8.1851ms。少なくとも片方supportedの16対照に限定し、safe優先→予測TTFT最小の規則を適用すると観測TTFT oracleとの一致13/16、平均regret 108.8816ms。残り8対照は両方unsupportedで選択不能（fallback未評価）。片方safeでもrisk側が速い対照が3件（pair 1,12,18）存在し、Eviction回避がTTFT最小化と同義ではない。match06cと整合し、match10でQoSとの同時評価を行う動機となる。なおこの2候補対照は同一論理Kであり、物理資源を公平化したmatch08のルーティング評価ではない。
+
+次: match08はPP1×4、PP2×2の固定6論理候補（計8GPU）で、物理GPUあたりVRAM制約を揃えた条件を主評価とし、論理Kが構成により変わることを明示する。既存係数・予測器を維持し、safe優先の選択・全候補oracle・単純ベースラインを比較する。all-risk試行、safe限定oracle、全候補oracleへのregret、PP別の選択率を別報告する。モデルやEviction手法の再調整はこの段階では行わない。
+
+結果保存: 上記CSVはチャットに提供された実行出力の転記であり、ローカルの完全なcampaign（candidates.csv、metrics.json、manifest、provenance、ログ等）は未取得。生成されたASTRA-Sim中間ファイルをGitに一括追加せず、集計・再現用の小さいファイルを選択してコミットする。
 
 ## 初期計画（履歴・旧番号、現行実験とは対応しない場合がある）
 
