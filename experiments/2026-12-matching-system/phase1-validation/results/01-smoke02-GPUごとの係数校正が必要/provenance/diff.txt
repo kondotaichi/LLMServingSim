@@ -1,0 +1,318 @@
+diff --git a/astra-sim b/astra-sim
+--- a/astra-sim
++++ b/astra-sim
+@@ -1 +1 @@
+-Subproject commit f82fb3d861614a2a61febfaf87a1360db05efd81
++Subproject commit f82fb3d861614a2a61febfaf87a1360db05efd81-dirty
+diff --git a/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_06_FP8_KV_PROFILE/README.md b/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_06_FP8_KV_PROFILE/README.md
+deleted file mode 100644
+index 2ba6ccd..0000000
+--- a/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_06_FP8_KV_PROFILE/README.md
++++ /dev/null
+@@ -1,21 +0,0 @@
+-# STEP 06 — BF16＋FP8 KVプロファイル受入
+-
+-## 目的
+-別チャットで進行中のFP8プロファイルを受け入れ、利用可能性を検証する。
+-
+-## 依存関係
+-なし（外部作業の成果待ち）
+-
+-## 作業項目
+-新規測定を重複実行しない。bf16-kvfp8 bundle、meta、kernel、精度、vLLM版、測定範囲・BF16比較条件、skew、sampler fallbackを確認。simのvariant読込・容量・転送bytesをsmoke test。
+-
+-## 完了条件
+-別作業のプロファイル所在・SHA・測定条件・読込確認を記録。
+-
+-## 成果物
+-- 実行時に再現用 scripts/・configs/ を必要に応じて追加。
+-- REPORT.md に実行コマンド、コード・入力・プロファイルの版、結果パス、結果・考察・残課題を記録。
+-
+-## 状態
+-2026-11-30: GH200の実測 `bf16-kvfp8` bundleを受入。Q1はBF16重み＋FP8 KV。2026-11-29 05:32:53 UTC、vLLM 0.26.0、TP1。BF16と同じ最大8192 batch tokens、128 sequences、KV範囲16384。dense/attention/skew/skew_fit/per_sequenceあり。未取得samplerの32行はBF16対照と同じ既存fallbackを追記し、meta.yamlに元の測定blobと来歴を保存した。
+-実環境でのloader/容量/移送量チェックは [STEP 08](../STEP_08_FP8_EVALUATION/README.md) のcheckで実施。W8A8とは区別する。
+diff --git a/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_07_FP8_W8A8_PROFILE/README.md b/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_07_FP8_W8A8_PROFILE/README.md
+deleted file mode 100644
+index 6dadebf..0000000
+--- a/experiments/2026-11-13-experiment-check/additional_evaluation_cpu_offload_and_fp8/STEP_07_FP8_W8A8_PROFILE/README.md
++++ /dev/null
+@@ -1,20 +0,0 @@
+-# STEP 07 — W8A8プロファイル受入・整備
+-
+-## 目的
+-別チャットのFP8作業と連携し、W8A8構成を正しく扱う。
+-
+-## 依存関係
+-外部FP8作業（STEP 06とは独立に進行可）
+-
+-## 作業項目
+-重複測定・改修は避け、成果を引き継ぐ。Q2 W8A8+BF16 KV、Q3 W8A8+FP8 KVを独立指定できること、実際のquantization/kernelとvariantが一致することを確認。autoが重み精度に追従する問題、scale・混合精度、通信activation bytesを確認。
+-
+-## 完了条件
+-Q2/Q3 bundleとmetadata、variant/容量/転送の整合を確認。
+-
+-## 成果物
+-- 実行時に再現用 scripts/・configs/ を必要に応じて追加。
+-- REPORT.md に実行コマンド、コード・入力・プロファイルの版、結果パス、結果・考察・残課題を記録。
+-
+-## 状態
+-FP8プロファイル取得は別チャットで進行中。
+diff --git a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/analyze_peak5.py b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/analyze_peak5.py
+index bcae242..08c479c 100644
+--- a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/analyze_peak5.py
++++ b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/analyze_peak5.py
+@@ -98,26 +98,26 @@ OVERVIEW_GROUP = (
+ )
+ PLOT_LABEL_OVERRIDES = {
+     "06_pp_effect_with_kv_recomputation": {
+-        "redirect_cold": "KV再計算リダイレクト",
+-        "pp2": "ローカル処理のみ＋2段PP",
+-        "redirect_cold_pp": "KV再計算リダイレクト\n＋2段PP",
++        "redirect_cold": "KV recomputation-based\nredirect",
++        "pp2": "local process + PP",
++        "redirect_cold_pp": "KV recomputation-based\nredirect + PP",
+     },
+ }
+-METHOD_LABELS_JA = {
+-    "local_only": "ローカル処理のみ",
+-    "redirect_cold": "KV再計算リダイレクト",
+-    "kv_redirect": "KV Cache移送リダイレクト",
+-    "pp2": "ローカル処理＋2段PP",
+-    "redirect_cold_pp": "KV再計算リダイレクト\n＋2段PP",
+-    "proposed": "KV Cache移送リダイレクト\n＋2段PP（提案手法）",
++METHOD_LABELS = {
++    "local_only": "local process only",
++    "redirect_cold": "KV recomputation-based\nredirect",
++    "redirect_cold_pp": "KV recomputation-based\nredirect + PP",
++    "kv_redirect": "KV migration-based\nredirect",
++    "pp2": "local process + PP",
++    "proposed": "proposed method",
+ }
+-COMPONENT_LABELS_JA = {
+-    "Router capacity wait": "VRAM空き待ち",
+-    "Scheduler queue": "バッチ処理待ち",
+-    "GPU inference": "GPU計算",
+-    "PP transfer": "PP層間転送",
+-    "KV cache migration": "KVキャッシュ移送",
+-    "RTT / other comm": "RTT",
++COMPONENT_LABELS = {
++    "Router capacity wait": "VRAM capacity wait",
++    "Scheduler queue": "Scheduler queue",
++    "GPU inference": "GPU inference",
++    "PP transfer": "PP transfer",
++    "KV cache migration": "KV cache migration",
++    "RTT / other comm": "RTT / other comm",
+ }
+ 
+ 
+@@ -147,13 +147,13 @@ LINE_STYLES = {
+     "proposed": "-",
+ }
+ COMPONENTS = (
+-    ("Router capacity wait", "router_capacity_wait_ns", "#c74b3a"),
+-    ("Scheduler queue", "scheduler_queue_exclusive_ns", "#e79b37"),
+-    ("GPU inference", "gpu_inference_ns", "#31866f"),
+-    ("PP transfer", "pp_transfer_ns", "#8a5ca8"),
+-    ("KV cache migration", "kv_migration_latency_ns", "#4f83c2"),
+-    ("RTT / other comm", "communication_excluding_kv_ns", "#75a8d7"),
+-    ("Residual", "residual_ttft_ns", "#8a8178"),
++    ("Router capacity wait", "router_capacity_wait_ns", "#4C78A8"),
++    ("Scheduler queue", "scheduler_queue_exclusive_ns", "#54A24B"),
++    ("GPU inference", "gpu_inference_ns", "#E45756"),
++    ("PP transfer", "pp_transfer_ns", "#B279A2"),
++    ("KV cache migration", "kv_migration_latency_ns", "#F2A541"),
++    ("RTT / other comm", "communication_excluding_kv_ns", "#72B7B2"),
++    ("Residual", "residual_ttft_ns", "#9D9D9D"),
+ )
+ COMPONENT_EXCLUSIONS = {
+     "01_geographical_redirect_effect": {
+@@ -356,8 +356,8 @@ def plot_breakdown(runs, methods, output_stem, subtitle, peak=5,
+             positions, widths, left=left, height=bar_height, color=color,
+             edgecolor=SCHEDULER_EDGE if is_scheduler_queue else BACKGROUND,
+             linewidth=0.8 if is_scheduler_queue else 2,
+-            label=("推論フェーズ" if ttft_seed_ranges is not None
+-                   and label == "GPU inference" else COMPONENT_LABELS_JA[label]),
++            label=("Inference phase" if ttft_seed_ranges is not None
++                   and label == "GPU inference" else COMPONENT_LABELS[label]),
+         )
+         left += widths
+     if ttft_seed_ranges is not None:
+@@ -398,7 +398,7 @@ def plot_breakdown(runs, methods, output_stem, subtitle, peak=5,
+             fontweight="bold", color=TEXT,
+         )
+     label_overrides = {
+-        **METHOD_LABELS_JA,
++        **METHOD_LABELS,
+         **PLOT_LABEL_OVERRIDES.get(output_stem, {}),
+     }
+     axis.set_yticks(
+@@ -409,7 +409,7 @@ def plot_breakdown(runs, methods, output_stem, subtitle, peak=5,
+     axis.invert_yaxis()
+     axis.set_xlim(0, maximum * (1.16 if show_iqr else 1.20))
+     axis.set_xlabel(
+-        "E2E TTFT (ms)" if show_iqr else "平均E2E TTFT (ms)",
++        "E2E TTFT (ms)" if show_iqr else "Mean E2E TTFT (ms)",
+         fontsize=font_size,
+     )
+     axis.tick_params(axis="x", labelsize=font_size)
+@@ -423,7 +423,7 @@ def plot_breakdown(runs, methods, output_stem, subtitle, peak=5,
+     if show_iqr_legend:
+         handles.append(Line2D([0], [0], color=TEXT, linewidth=3.2,
+                               marker="|", markersize=18))
+-        labels.append("四分位範囲（Q1–Q3）")
++        labels.append("Interquartile range (Q1–Q3)")
+     axis.legend(
+         handles, labels,
+         loc="upper center", bbox_to_anchor=(0.5, -0.22), frameon=False,
+@@ -447,7 +447,7 @@ def plot_cdf(runs, methods, output_stem, subtitle, peak=5):
+         figsize=(22, 13 * height_scale), facecolor=BACKGROUND
+     )
+     label_overrides = {
+-        **METHOD_LABELS_JA,
++        **METHOD_LABELS,
+         **PLOT_LABEL_OVERRIDES.get(output_stem, {}),
+     }
+     for method in methods:
+@@ -465,7 +465,7 @@ def plot_cdf(runs, methods, output_stem, subtitle, peak=5):
+         fontsize=font_size,
+     )
+     axis.set_xlabel("E2E TTFT (ms)", fontsize=font_size)
+-    axis.set_ylabel("累積確率", fontsize=font_size)
++    axis.set_ylabel("Cumulative probability", fontsize=font_size)
+     axis.set_ylim(0, 1.01)
+     axis.grid(color=GRID, linewidth=0.8)
+     axis.set_axisbelow(True)
+@@ -497,7 +497,7 @@ def plot_overview_cdf(runs, methods, output_stem, peak=5):
+             axis.plot(
+                 values, cdf, color=METHOD_COLORS[method],
+                 linestyle=LINE_STYLES[method], linewidth=4.0,
+-                label=METHOD_LABELS_JA[method],
++                label=METHOD_LABELS[method],
+             )
+     axes[0].axvline(2000, color="#c74b3a", linewidth=4.0, alpha=0.65)
+     axes[0].text(
+@@ -506,10 +506,10 @@ def plot_overview_cdf(runs, methods, output_stem, peak=5):
+     )
+     axes[0].set_xlabel("E2E TTFT (ms)", fontsize=font_size)
+     axes[1].set_xlabel(
+-        "TTFTまでの待ち時間 (ms)", fontsize=font_size
++        "Waiting time before TTFT (ms)", fontsize=font_size
+     )
+     for axis in axes:
+-        axis.set_ylabel("累積確率", fontsize=font_size)
++        axis.set_ylabel("Cumulative probability", fontsize=font_size)
+         axis.set_ylim(0, 1.01)
+         axis.grid(color=GRID, linewidth=0.8)
+         axis.set_axisbelow(True)
+diff --git a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_breakdown_seed_ranges.py b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_breakdown_seed_ranges.py
+index de427a4..902e388 100644
+--- a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_breakdown_seed_ranges.py
++++ b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_breakdown_seed_ranges.py
+@@ -40,9 +40,9 @@ def main():
+     seed_runs = {}
+     for seed in (1, 2, 3):
+         specs = []
+-        for method, label, baseline_path in breakdown.runs_for_peak(6):
+-            path = ROOT / 'results' / f'seed{seed}' / SUMMARY_METHODS[method] / 'requests.csv'
+-            specs.append((method, label, path))
++        for method, result_dir in SUMMARY_METHODS.items():
++            path = ROOT / 'results' / f'seed{seed}' / result_dir / 'requests.csv'
++            specs.append((method, breakdown.METHOD_LABELS[method], path))
+         seed_runs[seed] = breakdown.load_runs(tuple(specs))
+ 
+     runs = {}
+diff --git a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_repro.py b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_repro.py
+index cfd85ef..e4755a1 100644
+--- a/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_repro.py
++++ b/experiments/2026-11-13-experiment-check/re-evaluation/scripts/plot_peak6_repro.py
+@@ -6,22 +6,47 @@ from pathlib import Path
+ import matplotlib
+ matplotlib.use("Agg")
+ import matplotlib.pyplot as plt
++from matplotlib.font_manager import FontProperties
+ import numpy as np
+ import pandas as pd
++from PIL import Image
+ 
+ 
+ EXP_ROOT = Path(__file__).resolve().parents[1]
+ SUMMARY = EXP_ROOT / "analysis/peak_6x_repro_by_seed.csv"
+ FIGURES = EXP_ROOT / "figures/peak_6x"
+ METHODS = (
+-    ("local_only", "Local"),
+-    ("redirect_cold", "Cold redirect"),
+-    ("kv_redirect_only", "KV redirect"),
+-    ("pp_only", "PP=2"),
+-    ("redirect_cold_pp", "Cold + PP=2"),
+-    ("kv_redirect_pp", "KV + PP=2"),
++    ("local_only", "local process only"),
++    ("redirect_cold", "KV recomputation-based\nredirect"),
++    ("redirect_cold_pp", "KV recomputation-based\nredirect + PP"),
++    ("kv_redirect_only", "KV migration-based\nredirect"),
++    ("pp_only", "local process + PP"),
++    ("kv_redirect_pp", "proposed method"),
+ )
+ COLORS = ("#37689b", "#d59748", "#388875")
++METHOD_TICK_FONT_PATHS = (
++    Path("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"),
++    Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
++    Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
++)
++METHOD_TICK_FONT_PATH = next((path for path in METHOD_TICK_FONT_PATHS if path.is_file()), None)
++METHOD_TICK_FONT = (
++    FontProperties(fname=str(METHOD_TICK_FONT_PATH), size=15)
++    if METHOD_TICK_FONT_PATH else FontProperties(family="sans-serif", size=15)
++)
++
++
++def save_figure(fig, stem):
++    png_path = stem.with_suffix(".png")
++    pdf_path = stem.with_suffix(".pdf")
++    fig.savefig(png_path, dpi=180, facecolor="white")
++    try:
++        fig.savefig(pdf_path, facecolor="white")
++    except UnicodeEncodeError:
++        # Older Matplotlib PDF backends cannot encode glyph names from TTC fonts.
++        # Keep the Japanese labels by embedding the rendered figure in the PDF.
++        with Image.open(png_path) as image:
++            image.convert("RGB").save(pdf_path, "PDF", resolution=180.0)
+ 
+ 
+ def main():
+@@ -44,14 +69,15 @@ def main():
+         axis.spines[["top", "right"]].set_visible(False)
+     axes[0].legend(loc="upper right", ncol=3, frameon=False, fontsize=20)
+     axes[1].set_ylim(0, 105)
+-    axes[1].set_xticks(x, [label for _, label in METHODS], fontsize=18)
++    axes[1].set_xticks(x, [label for _, label in METHODS])
++    for tick in axes[1].get_xticklabels():
++        tick.set_fontproperties(METHOD_TICK_FONT)
+     fig.suptitle("Peak 6x reproducibility across workload seeds", fontsize=29,
+                  fontweight="bold")
+     fig.tight_layout(rect=(0, 0, 1, 0.965))
+     FIGURES.mkdir(parents=True, exist_ok=True)
+     stem = FIGURES / "repro_p95_ttft_and_slo"
+-    fig.savefig(stem.with_suffix(".png"), dpi=180, facecolor="white")
+-    fig.savefig(stem.with_suffix(".pdf"), facecolor="white")
++    save_figure(fig, stem)
+     plt.close(fig)
+     print(stem)
+ 
+@@ -80,13 +106,14 @@ def main():
+         axis.spines[["top", "right"]].set_visible(False)
+     axes[0].legend(loc="upper right", ncol=4, frameon=False, fontsize=17)
+     axes[1].set_ylim(0, 105)
+-    axes[1].set_xticks(x, [label for _, label in METHODS], fontsize=18)
++    axes[1].set_xticks(x, [label for _, label in METHODS])
++    for tick in axes[1].get_xticklabels():
++        tick.set_fontproperties(METHOD_TICK_FONT)
+     fig.suptitle("Peak 6x across three workload seeds", fontsize=29,
+                  fontweight="bold")
+     fig.tight_layout(rect=(0, 0, 1, 0.965))
+     stem = FIGURES / "repro_mean_sd_errorbars"
+-    fig.savefig(stem.with_suffix(".png"), dpi=180, facecolor="white")
+-    fig.savefig(stem.with_suffix(".pdf"), facecolor="white")
++    save_figure(fig, stem)
+     plt.close(fig)
+     print(stem)
+ 
