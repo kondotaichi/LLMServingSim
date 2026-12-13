@@ -1,0 +1,1148 @@
+─────────────────────────────────────────────────────────── LLMServingSim2.0 ───────────────────────────────────────────────────────────
+                              A Unified Simulator for Heterogeneous Hardware and Serving Techniques in LLM                              
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                  _    _    __  __ ___              _           ___ _       ___   __                                    
+                                 | |  | |  |  \/  / __| ___ _ ___ _(_)_ _  __ _/ __(_)_ __ |_  ) /  \                                   
+                                 | |__| |__| |\/| \__ \/ -_) '_\ V / | ' \/ _` \__ \ | '  \ / / | () |                                  
+                                 |____|____|_|  |_|___/\___|_|  \_/|_|_||_\__, |___/_|_|_|_/___(_)__/                                   
+                                                                          |___/                                                         
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                          Input configuration                                                           
+
+  • Cluster config             : experiments/2026-12-matching-system/phase2-matching/results/gh200match09a/k8192_t50_staggered_background/cluster.json
+  • Run ID                     : matching-286546808d7e4474a75ccf2c33001d74
+  • ASTRA-Sim inputs root      : /app/LLMServingSim/astra-sim/inputs/runs/matching-286546808d7e4474a75ccf2c33001d74
+  • Dataset                    : experiments/2026-12-matching-system/phase2-matching/results/gh200match09a/k8192_t50_staggered_background/workload.jsonl
+  • Max num seqs               : 128
+  • Max batched tokens         : 2048
+  • Block size (tokens)        : 16
+  • Request routing            : NEAREST
+  • Expert routing             : BALANCED
+  • Prefix caching             : DISABLED
+  • Chunked prefill            : ENABLED
+  • Prefix caching scheme      : xPU-Only
+  • Centralized prefix caching : DISABLED
+  • Offload attention to PIM   : DISABLED
+  • Sub-batch interleaving     : DISABLED
+  • Prioritize prefill         : DISABLED
+  • Network backend            : analytical
+  • Log interval (s)           : 1.0
+  • Log level                  : INFO
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▶ Starting simulation...
+
+[08:55:02.868] [MemoryModel] [node=0,inst=0] INFO     NPU: model weight 15316MB loaded
+[08:55:02.870] [Router] INFO     Loaded 3 requests into pending queue (0 agentic sessions deferred)
+[08:55:03.021] [Controller] INFO     NPU[0] iteration 0 finished, 1 cycles, exposed communication 0 cycles.
+[08:55:03.024] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15316.51MB load: 192.00MB after: 15508.51MB
+[08:55:03.025] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #0 to NPU[0]
+[08:55:03.683] [TraceGenerator] [node=0,inst=0] INFO     Batch #0: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1536 req_ids=[0]
+[08:55:03.726] [Controller] INFO     NPU[0] iteration 1 finished, 33192547 cycles, exposed communication 1331927 cycles.
+[08:55:03.727] [Scheduler] [node=0,inst=0] INFO     Batch #0 is done
+[08:55:03.727] [Scheduler] [node=0,inst=0] INFO     MATCHING_PREFILL req=0 tokens=1536
+[08:55:03.728] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15508.51MB load: 130.00MB after: 15638.51MB
+[08:55:03.728] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #1 to NPU[0]
+[08:55:03.729] [TraceGenerator] [node=0,inst=0] INFO     Batch #1: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=1025 req_ids=[0, 1]
+[08:55:03.746] [Controller] INFO     NPU[0] iteration 2 finished, 54174300 cycles, exposed communication 2222508 cycles.
+[08:55:03.748] [Router] INFO     MATCHING_09A {"schema":"matching09a_v1","decision_ns":54174300,"nominal_arrival_ns":50000000,"target_id":2,"input_tokens":1024,"output_tokens":1088,"instances":[{"instance_id":0,"pp":1,"tp":1,"batch_tokens":2048,"max_num_seqs":128,"first_npu":0,"capacity_bytes":17134264320,"used_bytes":16398163968,"free_bytes":736100352,"weight_bytes":16060522496,"kv_budget_bytes":1073741824,"kv_bytes_per_token":131072,"prefix_caching":false,"cpu_kv_swap":false,"chunked_prefill":true,"waiting":[],"future_queued_count":0,"inflight":[{"batch_id":1,"start_ns":33192547,"fired":[0],"ended":[],"total_tokens":1025,"num_prefill":1,"num_decode":1,"kv_bytes":136314880,"scheduled_tokens":{"0":1,"1":1024},"requests":[{"id":0,"arrival_ns":0,"input_tokens":1536,"output_tokens":256,"computed_tokens":1536,"prefill":false,"evicted":false,"swap_state":null,"kv_ready_ns":0,"recompute_target_tokens":0},{"id":1,"arrival_ns":25000000,"input_tokens":1024,"output_tokens":128,"computed_tokens":0,"prefill":true,"evicted":false,"swap_state":null,"kv_ready_ns":25000000,"recompute_target_tokens":0}]}]}]}
+[08:55:03.749] [Scheduler] [node=0,inst=0] INFO     Batch #1 is done
+[08:55:03.749] [Scheduler] [node=0,inst=0] INFO     MATCHING_PREFILL req=1 tokens=1024
+[08:55:03.750] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15638.51MB load: 130.00MB after: 15768.51MB
+[08:55:03.751] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #2 to NPU[0]
+[08:55:03.752] [TraceGenerator] [node=0,inst=0] INFO     Batch #2: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=1026 req_ids=[0, 1, 2]
+[08:55:03.768] [Controller] INFO     NPU[0] iteration 3 finished, 75245251 cycles, exposed communication 3113953 cycles.
+[08:55:03.768] [Scheduler] [node=0,inst=0] INFO     Batch #2 is done
+[08:55:03.769] [Scheduler] [node=0,inst=0] INFO     MATCHING_PREFILL req=2 tokens=1024
+[08:55:03.770] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15768.51MB load: 2.00MB after: 15770.51MB
+[08:55:03.770] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #3 to NPU[0]
+[08:55:03.771] [TraceGenerator] [node=0,inst=0] INFO     Batch #3: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.785] [Controller] INFO     NPU[0] iteration 4 finished, 80826925 cycles, exposed communication 3121844 cycles.
+[08:55:03.786] [Scheduler] [node=0,inst=0] INFO     Batch #3 is done
+[08:55:03.787] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #4 to NPU[0]
+[08:55:03.788] [TraceGenerator] [node=0,inst=0] INFO     Batch #4: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.806] [Controller] INFO     NPU[0] iteration 5 finished, 86408727 cycles, exposed communication 3129735 cycles.
+[08:55:03.807] [Scheduler] [node=0,inst=0] INFO     Batch #4 is done
+[08:55:03.809] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #5 to NPU[0]
+[08:55:03.812] [TraceGenerator] [node=0,inst=0] INFO     Batch #5: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.832] [Controller] INFO     NPU[0] iteration 6 finished, 91990689 cycles, exposed communication 3137626 cycles.
+[08:55:03.833] [Scheduler] [node=0,inst=0] INFO     Batch #5 is done
+[08:55:03.834] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #6 to NPU[0]
+[08:55:03.835] [TraceGenerator] [node=0,inst=0] INFO     Batch #6: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.850] [Controller] INFO     NPU[0] iteration 7 finished, 97572779 cycles, exposed communication 3145517 cycles.
+[08:55:03.850] [Scheduler] [node=0,inst=0] INFO     Batch #6 is done
+[08:55:03.851] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #7 to NPU[0]
+[08:55:03.852] [TraceGenerator] [node=0,inst=0] INFO     Batch #7: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.869] [Controller] INFO     NPU[0] iteration 8 finished, 103155029 cycles, exposed communication 3153408 cycles.
+[08:55:03.870] [Scheduler] [node=0,inst=0] INFO     Batch #7 is done
+[08:55:03.870] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #8 to NPU[0]
+[08:55:03.871] [TraceGenerator] [node=0,inst=0] INFO     Batch #8: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.892] [Controller] INFO     NPU[0] iteration 9 finished, 108737375 cycles, exposed communication 3161299 cycles.
+[08:55:03.893] [Scheduler] [node=0,inst=0] INFO     Batch #8 is done
+[08:55:03.894] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #9 to NPU[0]
+[08:55:03.898] [TraceGenerator] [node=0,inst=0] INFO     Batch #9: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.915] [Controller] INFO     NPU[0] iteration 10 finished, 114319881 cycles, exposed communication 3169190 cycles.
+[08:55:03.916] [Scheduler] [node=0,inst=0] INFO     Batch #9 is done
+[08:55:03.916] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #10 to NPU[0]
+[08:55:03.917] [TraceGenerator] [node=0,inst=0] INFO     Batch #10: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.933] [Controller] INFO     NPU[0] iteration 11 finished, 119902515 cycles, exposed communication 3177081 cycles.
+[08:55:03.933] [Scheduler] [node=0,inst=0] INFO     Batch #10 is done
+[08:55:03.934] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #11 to NPU[0]
+[08:55:03.935] [TraceGenerator] [node=0,inst=0] INFO     Batch #11: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.952] [Controller] INFO     NPU[0] iteration 12 finished, 125485277 cycles, exposed communication 3184972 cycles.
+[08:55:03.953] [Scheduler] [node=0,inst=0] INFO     Batch #11 is done
+[08:55:03.954] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #12 to NPU[0]
+[08:55:03.955] [TraceGenerator] [node=0,inst=0] INFO     Batch #12: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.975] [Controller] INFO     NPU[0] iteration 13 finished, 131068167 cycles, exposed communication 3192863 cycles.
+[08:55:03.975] [Scheduler] [node=0,inst=0] INFO     Batch #12 is done
+[08:55:03.976] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #13 to NPU[0]
+[08:55:03.977] [TraceGenerator] [node=0,inst=0] INFO     Batch #13: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:03.998] [Controller] INFO     NPU[0] iteration 14 finished, 136651217 cycles, exposed communication 3200754 cycles.
+[08:55:03.999] [Scheduler] [node=0,inst=0] INFO     Batch #13 is done
+[08:55:04.000] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #14 to NPU[0]
+[08:55:04.001] [TraceGenerator] [node=0,inst=0] INFO     Batch #14: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.018] [Controller] INFO     NPU[0] iteration 15 finished, 142234395 cycles, exposed communication 3208645 cycles.
+[08:55:04.019] [Scheduler] [node=0,inst=0] INFO     Batch #14 is done
+[08:55:04.020] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #15 to NPU[0]
+[08:55:04.021] [TraceGenerator] [node=0,inst=0] INFO     Batch #15: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.039] [Controller] INFO     NPU[0] iteration 16 finished, 147817701 cycles, exposed communication 3216536 cycles.
+[08:55:04.040] [Scheduler] [node=0,inst=0] INFO     Batch #15 is done
+[08:55:04.041] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #16 to NPU[0]
+[08:55:04.042] [TraceGenerator] [node=0,inst=0] INFO     Batch #16: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.057] [Controller] INFO     NPU[0] iteration 17 finished, 153401135 cycles, exposed communication 3224427 cycles.
+[08:55:04.058] [Scheduler] [node=0,inst=0] INFO     Batch #16 is done
+[08:55:04.058] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15770.51MB load: 2.00MB after: 15772.51MB
+[08:55:04.059] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #17 to NPU[0]
+[08:55:04.060] [TraceGenerator] [node=0,inst=0] INFO     Batch #17: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.078] [Controller] INFO     NPU[0] iteration 18 finished, 158984697 cycles, exposed communication 3232318 cycles.
+[08:55:04.079] [Scheduler] [node=0,inst=0] INFO     Batch #17 is done
+[08:55:04.080] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15772.51MB load: 2.00MB after: 15774.51MB
+[08:55:04.080] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #18 to NPU[0]
+[08:55:04.082] [TraceGenerator] [node=0,inst=0] INFO     Batch #18: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.099] [Controller] INFO     NPU[0] iteration 19 finished, 164568419 cycles, exposed communication 3240209 cycles.
+[08:55:04.100] [Scheduler] [node=0,inst=0] INFO     Batch #18 is done
+[08:55:04.101] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15774.51MB load: 2.00MB after: 15776.51MB
+[08:55:04.101] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #19 to NPU[0]
+[08:55:04.103] [TraceGenerator] [node=0,inst=0] INFO     Batch #19: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.119] [Controller] INFO     NPU[0] iteration 20 finished, 170152237 cycles, exposed communication 3248100 cycles.
+[08:55:04.120] [Scheduler] [node=0,inst=0] INFO     Batch #19 is done
+[08:55:04.121] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #20 to NPU[0]
+[08:55:04.122] [TraceGenerator] [node=0,inst=0] INFO     Batch #20: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.141] [Controller] INFO     NPU[0] iteration 21 finished, 175736215 cycles, exposed communication 3255991 cycles.
+[08:55:04.142] [Scheduler] [node=0,inst=0] INFO     Batch #20 is done
+[08:55:04.143] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #21 to NPU[0]
+[08:55:04.144] [TraceGenerator] [node=0,inst=0] INFO     Batch #21: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.163] [Controller] INFO     NPU[0] iteration 22 finished, 181320321 cycles, exposed communication 3263882 cycles.
+[08:55:04.164] [Scheduler] [node=0,inst=0] INFO     Batch #21 is done
+[08:55:04.165] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #22 to NPU[0]
+[08:55:04.166] [TraceGenerator] [node=0,inst=0] INFO     Batch #22: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.181] [Controller] INFO     NPU[0] iteration 23 finished, 186904587 cycles, exposed communication 3271773 cycles.
+[08:55:04.182] [Scheduler] [node=0,inst=0] INFO     Batch #22 is done
+[08:55:04.183] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #23 to NPU[0]
+[08:55:04.184] [TraceGenerator] [node=0,inst=0] INFO     Batch #23: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.200] [Controller] INFO     NPU[0] iteration 24 finished, 192488949 cycles, exposed communication 3279664 cycles.
+[08:55:04.201] [Scheduler] [node=0,inst=0] INFO     Batch #23 is done
+[08:55:04.201] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #24 to NPU[0]
+[08:55:04.203] [TraceGenerator] [node=0,inst=0] INFO     Batch #24: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.217] [Controller] INFO     NPU[0] iteration 25 finished, 198073471 cycles, exposed communication 3287555 cycles.
+[08:55:04.218] [Scheduler] [node=0,inst=0] INFO     Batch #24 is done
+[08:55:04.219] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #25 to NPU[0]
+[08:55:04.220] [TraceGenerator] [node=0,inst=0] INFO     Batch #25: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.234] [Controller] INFO     NPU[0] iteration 26 finished, 203658121 cycles, exposed communication 3295446 cycles.
+[08:55:04.235] [Scheduler] [node=0,inst=0] INFO     Batch #25 is done
+[08:55:04.236] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #26 to NPU[0]
+[08:55:04.238] [TraceGenerator] [node=0,inst=0] INFO     Batch #26: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.253] [Controller] INFO     NPU[0] iteration 27 finished, 209242899 cycles, exposed communication 3303337 cycles.
+[08:55:04.254] [Scheduler] [node=0,inst=0] INFO     Batch #26 is done
+[08:55:04.254] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #27 to NPU[0]
+[08:55:04.257] [TraceGenerator] [node=0,inst=0] INFO     Batch #27: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.277] [Controller] INFO     NPU[0] iteration 28 finished, 214827805 cycles, exposed communication 3311228 cycles.
+[08:55:04.278] [Scheduler] [node=0,inst=0] INFO     Batch #27 is done
+[08:55:04.278] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #28 to NPU[0]
+[08:55:04.279] [TraceGenerator] [node=0,inst=0] INFO     Batch #28: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.299] [Controller] INFO     NPU[0] iteration 29 finished, 220412839 cycles, exposed communication 3319119 cycles.
+[08:55:04.300] [Scheduler] [node=0,inst=0] INFO     Batch #28 is done
+[08:55:04.300] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #29 to NPU[0]
+[08:55:04.302] [TraceGenerator] [node=0,inst=0] INFO     Batch #29: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.316] [Controller] INFO     NPU[0] iteration 30 finished, 225998033 cycles, exposed communication 3327010 cycles.
+[08:55:04.317] [Scheduler] [node=0,inst=0] INFO     Batch #29 is done
+[08:55:04.318] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #30 to NPU[0]
+[08:55:04.319] [TraceGenerator] [node=0,inst=0] INFO     Batch #30: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.339] [Controller] INFO     NPU[0] iteration 31 finished, 231583355 cycles, exposed communication 3334901 cycles.
+[08:55:04.340] [Scheduler] [node=0,inst=0] INFO     Batch #30 is done
+[08:55:04.341] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #31 to NPU[0]
+[08:55:04.342] [TraceGenerator] [node=0,inst=0] INFO     Batch #31: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.359] [Controller] INFO     NPU[0] iteration 32 finished, 237168805 cycles, exposed communication 3342792 cycles.
+[08:55:04.360] [Scheduler] [node=0,inst=0] INFO     Batch #31 is done
+[08:55:04.361] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #32 to NPU[0]
+[08:55:04.362] [TraceGenerator] [node=0,inst=0] INFO     Batch #32: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.382] [Controller] INFO     NPU[0] iteration 33 finished, 242754383 cycles, exposed communication 3350683 cycles.
+[08:55:04.383] [Scheduler] [node=0,inst=0] INFO     Batch #32 is done
+[08:55:04.383] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15776.51MB load: 2.00MB after: 15778.51MB
+[08:55:04.384] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #33 to NPU[0]
+[08:55:04.385] [TraceGenerator] [node=0,inst=0] INFO     Batch #33: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.405] [Controller] INFO     NPU[0] iteration 34 finished, 248340089 cycles, exposed communication 3358574 cycles.
+[08:55:04.406] [Scheduler] [node=0,inst=0] INFO     Batch #33 is done
+[08:55:04.407] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15778.51MB load: 2.00MB after: 15780.51MB
+[08:55:04.407] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #34 to NPU[0]
+[08:55:04.408] [TraceGenerator] [node=0,inst=0] INFO     Batch #34: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.427] [Controller] INFO     NPU[0] iteration 35 finished, 253925955 cycles, exposed communication 3366465 cycles.
+[08:55:04.428] [Scheduler] [node=0,inst=0] INFO     Batch #34 is done
+[08:55:04.429] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15780.51MB load: 2.00MB after: 15782.51MB
+[08:55:04.429] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #35 to NPU[0]
+[08:55:04.430] [TraceGenerator] [node=0,inst=0] INFO     Batch #35: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.451] [Controller] INFO     NPU[0] iteration 36 finished, 259511949 cycles, exposed communication 3374356 cycles.
+[08:55:04.452] [Scheduler] [node=0,inst=0] INFO     Batch #35 is done
+[08:55:04.454] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #36 to NPU[0]
+[08:55:04.455] [TraceGenerator] [node=0,inst=0] INFO     Batch #36: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.521] [Controller] INFO     NPU[0] iteration 37 finished, 265098071 cycles, exposed communication 3382247 cycles.
+[08:55:04.525] [Scheduler] [node=0,inst=0] INFO     Batch #36 is done
+[08:55:04.528] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #37 to NPU[0]
+[08:55:04.533] [TraceGenerator] [node=0,inst=0] INFO     Batch #37: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.649] [Controller] INFO     NPU[0] iteration 38 finished, 270684321 cycles, exposed communication 3390138 cycles.
+[08:55:04.654] [Scheduler] [node=0,inst=0] INFO     Batch #37 is done
+[08:55:04.656] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #38 to NPU[0]
+[08:55:04.658] [TraceGenerator] [node=0,inst=0] INFO     Batch #38: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.717] [Controller] INFO     NPU[0] iteration 39 finished, 276270699 cycles, exposed communication 3398029 cycles.
+[08:55:04.719] [Scheduler] [node=0,inst=0] INFO     Batch #38 is done
+[08:55:04.721] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #39 to NPU[0]
+[08:55:04.724] [TraceGenerator] [node=0,inst=0] INFO     Batch #39: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.786] [Controller] INFO     NPU[0] iteration 40 finished, 281857205 cycles, exposed communication 3405920 cycles.
+[08:55:04.788] [Scheduler] [node=0,inst=0] INFO     Batch #39 is done
+[08:55:04.790] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #40 to NPU[0]
+[08:55:04.794] [TraceGenerator] [node=0,inst=0] INFO     Batch #40: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:04.907] [Controller] INFO     NPU[0] iteration 41 finished, 287443839 cycles, exposed communication 3413811 cycles.
+[08:55:04.911] [Scheduler] [node=0,inst=0] INFO     Batch #40 is done
+[08:55:04.918] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #41 to NPU[0]
+[08:55:04.928] [TraceGenerator] [node=0,inst=0] INFO     Batch #41: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.119] [Controller] INFO     NPU[0] iteration 42 finished, 293030601 cycles, exposed communication 3421702 cycles.
+[08:55:05.122] [Scheduler] [node=0,inst=0] INFO     Batch #41 is done
+[08:55:05.140] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #42 to NPU[0]
+[08:55:05.143] [TraceGenerator] [node=0,inst=0] INFO     Batch #42: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.172] [Controller] INFO     NPU[0] iteration 43 finished, 298617523 cycles, exposed communication 3429593 cycles.
+[08:55:05.173] [Scheduler] [node=0,inst=0] INFO     Batch #42 is done
+[08:55:05.174] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #43 to NPU[0]
+[08:55:05.175] [TraceGenerator] [node=0,inst=0] INFO     Batch #43: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.201] [Controller] INFO     NPU[0] iteration 44 finished, 304204573 cycles, exposed communication 3437484 cycles.
+[08:55:05.202] [Scheduler] [node=0,inst=0] INFO     Batch #43 is done
+[08:55:05.203] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #44 to NPU[0]
+[08:55:05.205] [TraceGenerator] [node=0,inst=0] INFO     Batch #44: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.228] [Controller] INFO     NPU[0] iteration 45 finished, 309791751 cycles, exposed communication 3445375 cycles.
+[08:55:05.229] [Scheduler] [node=0,inst=0] INFO     Batch #44 is done
+[08:55:05.231] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #45 to NPU[0]
+[08:55:05.233] [TraceGenerator] [node=0,inst=0] INFO     Batch #45: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.258] [Controller] INFO     NPU[0] iteration 46 finished, 315379057 cycles, exposed communication 3453266 cycles.
+[08:55:05.258] [Scheduler] [node=0,inst=0] INFO     Batch #45 is done
+[08:55:05.259] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #46 to NPU[0]
+[08:55:05.260] [TraceGenerator] [node=0,inst=0] INFO     Batch #46: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.286] [Controller] INFO     NPU[0] iteration 47 finished, 320966491 cycles, exposed communication 3461157 cycles.
+[08:55:05.287] [Scheduler] [node=0,inst=0] INFO     Batch #46 is done
+[08:55:05.288] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #47 to NPU[0]
+[08:55:05.289] [TraceGenerator] [node=0,inst=0] INFO     Batch #47: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.306] [Controller] INFO     NPU[0] iteration 48 finished, 326554085 cycles, exposed communication 3469048 cycles.
+[08:55:05.307] [Scheduler] [node=0,inst=0] INFO     Batch #47 is done
+[08:55:05.307] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #48 to NPU[0]
+[08:55:05.309] [TraceGenerator] [node=0,inst=0] INFO     Batch #48: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.326] [Controller] INFO     NPU[0] iteration 49 finished, 332141775 cycles, exposed communication 3476939 cycles.
+[08:55:05.327] [Scheduler] [node=0,inst=0] INFO     Batch #48 is done
+[08:55:05.328] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15782.51MB load: 2.00MB after: 15784.51MB
+[08:55:05.329] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #49 to NPU[0]
+[08:55:05.332] [TraceGenerator] [node=0,inst=0] INFO     Batch #49: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.353] [Controller] INFO     NPU[0] iteration 50 finished, 337729593 cycles, exposed communication 3484830 cycles.
+[08:55:05.355] [Scheduler] [node=0,inst=0] INFO     Batch #49 is done
+[08:55:05.356] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15784.51MB load: 2.00MB after: 15786.51MB
+[08:55:05.357] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #50 to NPU[0]
+[08:55:05.358] [TraceGenerator] [node=0,inst=0] INFO     Batch #50: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.512] [Controller] INFO     NPU[0] iteration 51 finished, 343317571 cycles, exposed communication 3492721 cycles.
+[08:55:05.514] [Scheduler] [node=0,inst=0] INFO     Batch #50 is done
+[08:55:05.515] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15786.51MB load: 2.00MB after: 15788.51MB
+[08:55:05.516] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #51 to NPU[0]
+[08:55:05.517] [TraceGenerator] [node=0,inst=0] INFO     Batch #51: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.545] [Controller] INFO     NPU[0] iteration 52 finished, 348905677 cycles, exposed communication 3500612 cycles.
+[08:55:05.552] [Scheduler] [node=0,inst=0] INFO     Batch #51 is done
+[08:55:05.555] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #52 to NPU[0]
+[08:55:05.557] [TraceGenerator] [node=0,inst=0] INFO     Batch #52: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.747] [Controller] INFO     NPU[0] iteration 53 finished, 354493911 cycles, exposed communication 3508503 cycles.
+[08:55:05.754] [Scheduler] [node=0,inst=0] INFO     Batch #52 is done
+[08:55:05.759] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #53 to NPU[0]
+[08:55:05.775] [TraceGenerator] [node=0,inst=0] INFO     Batch #53: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:05.903] [Controller] INFO     NPU[0] iteration 54 finished, 360082273 cycles, exposed communication 3516394 cycles.
+[08:55:05.915] [Scheduler] [node=0,inst=0] INFO     Batch #53 is done
+[08:55:05.948] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #54 to NPU[0]
+[08:55:06.029] [TraceGenerator] [node=0,inst=0] INFO     Batch #54: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.123] [Controller] INFO     NPU[0] iteration 55 finished, 365670763 cycles, exposed communication 3524285 cycles.
+[08:55:06.125] [Scheduler] [node=0,inst=0] INFO     Batch #54 is done
+[08:55:06.127] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #55 to NPU[0]
+[08:55:06.129] [TraceGenerator] [node=0,inst=0] INFO     Batch #55: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.173] [Controller] INFO     NPU[0] iteration 56 finished, 371259381 cycles, exposed communication 3532176 cycles.
+[08:55:06.175] [Scheduler] [node=0,inst=0] INFO     Batch #55 is done
+[08:55:06.177] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #56 to NPU[0]
+[08:55:06.186] [TraceGenerator] [node=0,inst=0] INFO     Batch #56: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.264] [Controller] INFO     NPU[0] iteration 57 finished, 376848127 cycles, exposed communication 3540067 cycles.
+[08:55:06.266] [Scheduler] [node=0,inst=0] INFO     Batch #56 is done
+[08:55:06.269] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #57 to NPU[0]
+[08:55:06.272] [TraceGenerator] [node=0,inst=0] INFO     Batch #57: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.307] [Controller] INFO     NPU[0] iteration 58 finished, 382437001 cycles, exposed communication 3547958 cycles.
+[08:55:06.308] [Scheduler] [node=0,inst=0] INFO     Batch #57 is done
+[08:55:06.310] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #58 to NPU[0]
+[08:55:06.312] [TraceGenerator] [node=0,inst=0] INFO     Batch #58: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.343] [Controller] INFO     NPU[0] iteration 59 finished, 388026003 cycles, exposed communication 3555849 cycles.
+[08:55:06.345] [Scheduler] [node=0,inst=0] INFO     Batch #58 is done
+[08:55:06.345] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #59 to NPU[0]
+[08:55:06.350] [TraceGenerator] [node=0,inst=0] INFO     Batch #59: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.376] [Controller] INFO     NPU[0] iteration 60 finished, 393615165 cycles, exposed communication 3563740 cycles.
+[08:55:06.378] [Scheduler] [node=0,inst=0] INFO     Batch #59 is done
+[08:55:06.379] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #60 to NPU[0]
+[08:55:06.381] [TraceGenerator] [node=0,inst=0] INFO     Batch #60: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.409] [Controller] INFO     NPU[0] iteration 61 finished, 399204455 cycles, exposed communication 3571631 cycles.
+[08:55:06.410] [Scheduler] [node=0,inst=0] INFO     Batch #60 is done
+[08:55:06.411] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #61 to NPU[0]
+[08:55:06.413] [TraceGenerator] [node=0,inst=0] INFO     Batch #61: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.430] [Controller] INFO     NPU[0] iteration 62 finished, 404793841 cycles, exposed communication 3579522 cycles.
+[08:55:06.431] [Scheduler] [node=0,inst=0] INFO     Batch #61 is done
+[08:55:06.432] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #62 to NPU[0]
+[08:55:06.434] [TraceGenerator] [node=0,inst=0] INFO     Batch #62: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.462] [Controller] INFO     NPU[0] iteration 63 finished, 410383387 cycles, exposed communication 3587413 cycles.
+[08:55:06.463] [Scheduler] [node=0,inst=0] INFO     Batch #62 is done
+[08:55:06.463] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #63 to NPU[0]
+[08:55:06.464] [TraceGenerator] [node=0,inst=0] INFO     Batch #63: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.483] [Controller] INFO     NPU[0] iteration 64 finished, 415973061 cycles, exposed communication 3595304 cycles.
+[08:55:06.484] [Scheduler] [node=0,inst=0] INFO     Batch #63 is done
+[08:55:06.484] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #64 to NPU[0]
+[08:55:06.486] [TraceGenerator] [node=0,inst=0] INFO     Batch #64: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.507] [Controller] INFO     NPU[0] iteration 65 finished, 421562863 cycles, exposed communication 3603195 cycles.
+[08:55:06.508] [Scheduler] [node=0,inst=0] INFO     Batch #64 is done
+[08:55:06.508] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15788.51MB load: 2.00MB after: 15790.51MB
+[08:55:06.509] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #65 to NPU[0]
+[08:55:06.510] [TraceGenerator] [node=0,inst=0] INFO     Batch #65: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=3 total_len=3 req_ids=[0, 1, 2]
+[08:55:06.530] [Controller] INFO     NPU[0] iteration 66 finished, 427152793 cycles, exposed communication 3611086 cycles.
+[08:55:06.530] [Scheduler] [node=0,inst=0] INFO     Batch #65 is done
+[08:55:06.531] [Scheduler] [node=0,inst=0] INFO     Request #2 is done
+[08:55:06.532] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15790.51MB remove: 136.00MB after: 15654.51MB
+[08:55:06.533] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15654.51MB load: 2.00MB after: 15656.51MB
+[08:55:06.533] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #66 to NPU[0]
+[08:55:06.534] [TraceGenerator] [node=0,inst=0] INFO     Batch #66: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.553] [Controller] INFO     NPU[0] iteration 67 finished, 432629612 cycles, exposed communication 3618113 cycles.
+[08:55:06.554] [Scheduler] [node=0,inst=0] INFO     Batch #66 is done
+[08:55:06.554] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #67 to NPU[0]
+[08:55:06.556] [TraceGenerator] [node=0,inst=0] INFO     Batch #67: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.573] [Controller] INFO     NPU[0] iteration 68 finished, 438106527 cycles, exposed communication 3625140 cycles.
+[08:55:06.574] [Scheduler] [node=0,inst=0] INFO     Batch #67 is done
+[08:55:06.575] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #68 to NPU[0]
+[08:55:06.576] [TraceGenerator] [node=0,inst=0] INFO     Batch #68: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.590] [Controller] INFO     NPU[0] iteration 69 finished, 443583506 cycles, exposed communication 3632167 cycles.
+[08:55:06.591] [Scheduler] [node=0,inst=0] INFO     Batch #68 is done
+[08:55:06.592] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #69 to NPU[0]
+[08:55:06.593] [TraceGenerator] [node=0,inst=0] INFO     Batch #69: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.609] [Controller] INFO     NPU[0] iteration 70 finished, 449060549 cycles, exposed communication 3639194 cycles.
+[08:55:06.610] [Scheduler] [node=0,inst=0] INFO     Batch #69 is done
+[08:55:06.611] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #70 to NPU[0]
+[08:55:06.612] [TraceGenerator] [node=0,inst=0] INFO     Batch #70: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.628] [Controller] INFO     NPU[0] iteration 71 finished, 454537656 cycles, exposed communication 3646221 cycles.
+[08:55:06.628] [Scheduler] [node=0,inst=0] INFO     Batch #70 is done
+[08:55:06.629] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #71 to NPU[0]
+[08:55:06.630] [TraceGenerator] [node=0,inst=0] INFO     Batch #71: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.648] [Controller] INFO     NPU[0] iteration 72 finished, 460014795 cycles, exposed communication 3653248 cycles.
+[08:55:06.649] [Scheduler] [node=0,inst=0] INFO     Batch #71 is done
+[08:55:06.650] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #72 to NPU[0]
+[08:55:06.652] [TraceGenerator] [node=0,inst=0] INFO     Batch #72: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.675] [Controller] INFO     NPU[0] iteration 73 finished, 465491998 cycles, exposed communication 3660275 cycles.
+[08:55:06.676] [Scheduler] [node=0,inst=0] INFO     Batch #72 is done
+[08:55:06.677] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #73 to NPU[0]
+[08:55:06.679] [TraceGenerator] [node=0,inst=0] INFO     Batch #73: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.701] [Controller] INFO     NPU[0] iteration 74 finished, 470969297 cycles, exposed communication 3667302 cycles.
+[08:55:06.702] [Scheduler] [node=0,inst=0] INFO     Batch #73 is done
+[08:55:06.704] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #74 to NPU[0]
+[08:55:06.705] [TraceGenerator] [node=0,inst=0] INFO     Batch #74: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.726] [Controller] INFO     NPU[0] iteration 75 finished, 476446660 cycles, exposed communication 3674329 cycles.
+[08:55:06.727] [Scheduler] [node=0,inst=0] INFO     Batch #74 is done
+[08:55:06.728] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #75 to NPU[0]
+[08:55:06.729] [TraceGenerator] [node=0,inst=0] INFO     Batch #75: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.747] [Controller] INFO     NPU[0] iteration 76 finished, 481924087 cycles, exposed communication 3681356 cycles.
+[08:55:06.748] [Scheduler] [node=0,inst=0] INFO     Batch #75 is done
+[08:55:06.748] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #76 to NPU[0]
+[08:55:06.750] [TraceGenerator] [node=0,inst=0] INFO     Batch #76: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.769] [Controller] INFO     NPU[0] iteration 77 finished, 487401578 cycles, exposed communication 3688383 cycles.
+[08:55:06.770] [Scheduler] [node=0,inst=0] INFO     Batch #76 is done
+[08:55:06.771] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #77 to NPU[0]
+[08:55:06.773] [TraceGenerator] [node=0,inst=0] INFO     Batch #77: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.791] [Controller] INFO     NPU[0] iteration 78 finished, 492879133 cycles, exposed communication 3695410 cycles.
+[08:55:06.792] [Scheduler] [node=0,inst=0] INFO     Batch #77 is done
+[08:55:06.793] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #78 to NPU[0]
+[08:55:06.794] [TraceGenerator] [node=0,inst=0] INFO     Batch #78: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.818] [Controller] INFO     NPU[0] iteration 79 finished, 498356752 cycles, exposed communication 3702437 cycles.
+[08:55:06.818] [Scheduler] [node=0,inst=0] INFO     Batch #78 is done
+[08:55:06.819] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #79 to NPU[0]
+[08:55:06.821] [TraceGenerator] [node=0,inst=0] INFO     Batch #79: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.839] [Controller] INFO     NPU[0] iteration 80 finished, 503834435 cycles, exposed communication 3709464 cycles.
+[08:55:06.840] [Scheduler] [node=0,inst=0] INFO     Batch #79 is done
+[08:55:06.842] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #80 to NPU[0]
+[08:55:06.844] [TraceGenerator] [node=0,inst=0] INFO     Batch #80: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.865] [Controller] INFO     NPU[0] iteration 81 finished, 509312214 cycles, exposed communication 3716491 cycles.
+[08:55:06.866] [Scheduler] [node=0,inst=0] INFO     Batch #80 is done
+[08:55:06.867] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15656.51MB load: 2.00MB after: 15658.51MB
+[08:55:06.867] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #81 to NPU[0]
+[08:55:06.869] [TraceGenerator] [node=0,inst=0] INFO     Batch #81: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.887] [Controller] INFO     NPU[0] iteration 82 finished, 514790057 cycles, exposed communication 3723518 cycles.
+[08:55:06.888] [Scheduler] [node=0,inst=0] INFO     Batch #81 is done
+[08:55:06.889] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15658.51MB load: 2.00MB after: 15660.51MB
+[08:55:06.890] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #82 to NPU[0]
+[08:55:06.891] [TraceGenerator] [node=0,inst=0] INFO     Batch #82: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.914] [Controller] INFO     NPU[0] iteration 83 finished, 520267964 cycles, exposed communication 3730545 cycles.
+[08:55:06.915] [Scheduler] [node=0,inst=0] INFO     Batch #82 is done
+[08:55:06.916] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #83 to NPU[0]
+[08:55:06.918] [TraceGenerator] [node=0,inst=0] INFO     Batch #83: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.935] [Controller] INFO     NPU[0] iteration 84 finished, 525745935 cycles, exposed communication 3737572 cycles.
+[08:55:06.936] [Scheduler] [node=0,inst=0] INFO     Batch #83 is done
+[08:55:06.937] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #84 to NPU[0]
+[08:55:06.938] [TraceGenerator] [node=0,inst=0] INFO     Batch #84: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.957] [Controller] INFO     NPU[0] iteration 85 finished, 531223970 cycles, exposed communication 3744599 cycles.
+[08:55:06.958] [Scheduler] [node=0,inst=0] INFO     Batch #84 is done
+[08:55:06.959] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #85 to NPU[0]
+[08:55:06.962] [TraceGenerator] [node=0,inst=0] INFO     Batch #85: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:06.981] [Controller] INFO     NPU[0] iteration 86 finished, 536702069 cycles, exposed communication 3751626 cycles.
+[08:55:06.982] [Scheduler] [node=0,inst=0] INFO     Batch #85 is done
+[08:55:06.982] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #86 to NPU[0]
+[08:55:06.984] [TraceGenerator] [node=0,inst=0] INFO     Batch #86: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.004] [Controller] INFO     NPU[0] iteration 87 finished, 542180232 cycles, exposed communication 3758653 cycles.
+[08:55:07.005] [Scheduler] [node=0,inst=0] INFO     Batch #86 is done
+[08:55:07.006] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #87 to NPU[0]
+[08:55:07.007] [TraceGenerator] [node=0,inst=0] INFO     Batch #87: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.025] [Controller] INFO     NPU[0] iteration 88 finished, 547658491 cycles, exposed communication 3765680 cycles.
+[08:55:07.026] [Scheduler] [node=0,inst=0] INFO     Batch #87 is done
+[08:55:07.027] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #88 to NPU[0]
+[08:55:07.028] [TraceGenerator] [node=0,inst=0] INFO     Batch #88: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.049] [Controller] INFO     NPU[0] iteration 89 finished, 553136814 cycles, exposed communication 3772707 cycles.
+[08:55:07.050] [Scheduler] [node=0,inst=0] INFO     Batch #88 is done
+[08:55:07.050] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #89 to NPU[0]
+[08:55:07.051] [TraceGenerator] [node=0,inst=0] INFO     Batch #89: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.069] [Controller] INFO     NPU[0] iteration 90 finished, 558615201 cycles, exposed communication 3779734 cycles.
+[08:55:07.070] [Scheduler] [node=0,inst=0] INFO     Batch #89 is done
+[08:55:07.071] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #90 to NPU[0]
+[08:55:07.072] [TraceGenerator] [node=0,inst=0] INFO     Batch #90: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.091] [Controller] INFO     NPU[0] iteration 91 finished, 564093652 cycles, exposed communication 3786761 cycles.
+[08:55:07.092] [Scheduler] [node=0,inst=0] INFO     Batch #90 is done
+[08:55:07.093] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #91 to NPU[0]
+[08:55:07.096] [TraceGenerator] [node=0,inst=0] INFO     Batch #91: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.120] [Controller] INFO     NPU[0] iteration 92 finished, 569572167 cycles, exposed communication 3793788 cycles.
+[08:55:07.121] [Scheduler] [node=0,inst=0] INFO     Batch #91 is done
+[08:55:07.123] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #92 to NPU[0]
+[08:55:07.124] [TraceGenerator] [node=0,inst=0] INFO     Batch #92: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.143] [Controller] INFO     NPU[0] iteration 93 finished, 575050746 cycles, exposed communication 3800815 cycles.
+[08:55:07.143] [Scheduler] [node=0,inst=0] INFO     Batch #92 is done
+[08:55:07.144] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #93 to NPU[0]
+[08:55:07.145] [TraceGenerator] [node=0,inst=0] INFO     Batch #93: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.162] [Controller] INFO     NPU[0] iteration 94 finished, 580529389 cycles, exposed communication 3807842 cycles.
+[08:55:07.163] [Scheduler] [node=0,inst=0] INFO     Batch #93 is done
+[08:55:07.164] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #94 to NPU[0]
+[08:55:07.165] [TraceGenerator] [node=0,inst=0] INFO     Batch #94: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.184] [Controller] INFO     NPU[0] iteration 95 finished, 586008096 cycles, exposed communication 3814869 cycles.
+[08:55:07.185] [Scheduler] [node=0,inst=0] INFO     Batch #94 is done
+[08:55:07.186] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #95 to NPU[0]
+[08:55:07.188] [TraceGenerator] [node=0,inst=0] INFO     Batch #95: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.222] [Controller] INFO     NPU[0] iteration 96 finished, 591486899 cycles, exposed communication 3821896 cycles.
+[08:55:07.223] [Scheduler] [node=0,inst=0] INFO     Batch #95 is done
+[08:55:07.225] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #96 to NPU[0]
+[08:55:07.228] [TraceGenerator] [node=0,inst=0] INFO     Batch #96: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.252] [Controller] INFO     NPU[0] iteration 97 finished, 596965766 cycles, exposed communication 3828923 cycles.
+[08:55:07.254] [Scheduler] [node=0,inst=0] INFO     Batch #96 is done
+[08:55:07.255] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15660.51MB load: 2.00MB after: 15662.51MB
+[08:55:07.256] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #97 to NPU[0]
+[08:55:07.258] [TraceGenerator] [node=0,inst=0] INFO     Batch #97: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.292] [Controller] INFO     NPU[0] iteration 98 finished, 602444697 cycles, exposed communication 3835950 cycles.
+[08:55:07.293] [Scheduler] [node=0,inst=0] INFO     Batch #97 is done
+[08:55:07.295] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15662.51MB load: 2.00MB after: 15664.51MB
+[08:55:07.296] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #98 to NPU[0]
+[08:55:07.298] [TraceGenerator] [node=0,inst=0] INFO     Batch #98: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.336] [Controller] INFO     NPU[0] iteration 99 finished, 607923692 cycles, exposed communication 3842977 cycles.
+[08:55:07.337] [Scheduler] [node=0,inst=0] INFO     Batch #98 is done
+[08:55:07.339] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #99 to NPU[0]
+[08:55:07.342] [TraceGenerator] [node=0,inst=0] INFO     Batch #99: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.393] [Controller] INFO     NPU[0] iteration 100 finished, 613402751 cycles, exposed communication 3850004 cycles.
+[08:55:07.411] [Scheduler] [node=0,inst=0] INFO     Batch #99 is done
+[08:55:07.418] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #100 to NPU[0]
+[08:55:07.421] [TraceGenerator] [node=0,inst=0] INFO     Batch #100: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.455] [Controller] INFO     NPU[0] iteration 101 finished, 618881874 cycles, exposed communication 3857031 cycles.
+[08:55:07.460] [Scheduler] [node=0,inst=0] INFO     Batch #100 is done
+[08:55:07.462] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #101 to NPU[0]
+[08:55:07.482] [TraceGenerator] [node=0,inst=0] INFO     Batch #101: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.559] [Controller] INFO     NPU[0] iteration 102 finished, 624361061 cycles, exposed communication 3864058 cycles.
+[08:55:07.561] [Scheduler] [node=0,inst=0] INFO     Batch #101 is done
+[08:55:07.562] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #102 to NPU[0]
+[08:55:07.565] [TraceGenerator] [node=0,inst=0] INFO     Batch #102: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.602] [Controller] INFO     NPU[0] iteration 103 finished, 629840312 cycles, exposed communication 3871085 cycles.
+[08:55:07.604] [Scheduler] [node=0,inst=0] INFO     Batch #102 is done
+[08:55:07.607] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #103 to NPU[0]
+[08:55:07.610] [TraceGenerator] [node=0,inst=0] INFO     Batch #103: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.648] [Controller] INFO     NPU[0] iteration 104 finished, 635319627 cycles, exposed communication 3878112 cycles.
+[08:55:07.650] [Scheduler] [node=0,inst=0] INFO     Batch #103 is done
+[08:55:07.652] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #104 to NPU[0]
+[08:55:07.654] [TraceGenerator] [node=0,inst=0] INFO     Batch #104: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.689] [Controller] INFO     NPU[0] iteration 105 finished, 640799038 cycles, exposed communication 3885139 cycles.
+[08:55:07.690] [Scheduler] [node=0,inst=0] INFO     Batch #104 is done
+[08:55:07.691] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #105 to NPU[0]
+[08:55:07.693] [TraceGenerator] [node=0,inst=0] INFO     Batch #105: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.723] [Controller] INFO     NPU[0] iteration 106 finished, 646278513 cycles, exposed communication 3892166 cycles.
+[08:55:07.724] [Scheduler] [node=0,inst=0] INFO     Batch #105 is done
+[08:55:07.725] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #106 to NPU[0]
+[08:55:07.727] [TraceGenerator] [node=0,inst=0] INFO     Batch #106: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.752] [Controller] INFO     NPU[0] iteration 107 finished, 651758052 cycles, exposed communication 3899193 cycles.
+[08:55:07.754] [Scheduler] [node=0,inst=0] INFO     Batch #106 is done
+[08:55:07.756] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #107 to NPU[0]
+[08:55:07.758] [TraceGenerator] [node=0,inst=0] INFO     Batch #107: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.783] [Controller] INFO     NPU[0] iteration 108 finished, 657237655 cycles, exposed communication 3906220 cycles.
+[08:55:07.785] [Scheduler] [node=0,inst=0] INFO     Batch #107 is done
+[08:55:07.788] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #108 to NPU[0]
+[08:55:07.789] [TraceGenerator] [node=0,inst=0] INFO     Batch #108: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.815] [Controller] INFO     NPU[0] iteration 109 finished, 662717322 cycles, exposed communication 3913247 cycles.
+[08:55:07.816] [Scheduler] [node=0,inst=0] INFO     Batch #108 is done
+[08:55:07.818] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #109 to NPU[0]
+[08:55:07.820] [TraceGenerator] [node=0,inst=0] INFO     Batch #109: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.845] [Controller] INFO     NPU[0] iteration 110 finished, 668197053 cycles, exposed communication 3920274 cycles.
+[08:55:07.846] [Scheduler] [node=0,inst=0] INFO     Batch #109 is done
+[08:55:07.847] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #110 to NPU[0]
+[08:55:07.849] [TraceGenerator] [node=0,inst=0] INFO     Batch #110: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.875] [Controller] INFO     NPU[0] iteration 111 finished, 673676848 cycles, exposed communication 3927301 cycles.
+[08:55:07.876] [Scheduler] [node=0,inst=0] INFO     Batch #110 is done
+[08:55:07.879] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #111 to NPU[0]
+[08:55:07.882] [TraceGenerator] [node=0,inst=0] INFO     Batch #111: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.916] [Controller] INFO     NPU[0] iteration 112 finished, 679156707 cycles, exposed communication 3934328 cycles.
+[08:55:07.917] [Scheduler] [node=0,inst=0] INFO     Batch #111 is done
+[08:55:07.919] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #112 to NPU[0]
+[08:55:07.920] [TraceGenerator] [node=0,inst=0] INFO     Batch #112: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.946] [Controller] INFO     NPU[0] iteration 113 finished, 684636630 cycles, exposed communication 3941355 cycles.
+[08:55:07.947] [Scheduler] [node=0,inst=0] INFO     Batch #112 is done
+[08:55:07.948] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15664.51MB load: 2.00MB after: 15666.51MB
+[08:55:07.950] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #113 to NPU[0]
+[08:55:07.954] [TraceGenerator] [node=0,inst=0] INFO     Batch #113: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:07.985] [Controller] INFO     NPU[0] iteration 114 finished, 690116617 cycles, exposed communication 3948382 cycles.
+[08:55:07.987] [Scheduler] [node=0,inst=0] INFO     Batch #113 is done
+[08:55:07.988] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15666.51MB load: 2.00MB after: 15668.51MB
+[08:55:07.989] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #114 to NPU[0]
+[08:55:07.992] [TraceGenerator] [node=0,inst=0] INFO     Batch #114: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.025] [Controller] INFO     NPU[0] iteration 115 finished, 695596668 cycles, exposed communication 3955409 cycles.
+[08:55:08.027] [Scheduler] [node=0,inst=0] INFO     Batch #114 is done
+[08:55:08.029] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #115 to NPU[0]
+[08:55:08.032] [TraceGenerator] [node=0,inst=0] INFO     Batch #115: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.081] [Controller] INFO     NPU[0] iteration 116 finished, 701076815 cycles, exposed communication 3962436 cycles.
+[08:55:08.084] [Scheduler] [node=0,inst=0] INFO     Batch #115 is done
+[08:55:08.087] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #116 to NPU[0]
+[08:55:08.089] [TraceGenerator] [node=0,inst=0] INFO     Batch #116: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.117] [Controller] INFO     NPU[0] iteration 117 finished, 706557026 cycles, exposed communication 3969463 cycles.
+[08:55:08.119] [Scheduler] [node=0,inst=0] INFO     Batch #116 is done
+[08:55:08.121] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #117 to NPU[0]
+[08:55:08.124] [TraceGenerator] [node=0,inst=0] INFO     Batch #117: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.162] [Controller] INFO     NPU[0] iteration 118 finished, 712037301 cycles, exposed communication 3976490 cycles.
+[08:55:08.163] [Scheduler] [node=0,inst=0] INFO     Batch #117 is done
+[08:55:08.164] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #118 to NPU[0]
+[08:55:08.167] [TraceGenerator] [node=0,inst=0] INFO     Batch #118: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.204] [Controller] INFO     NPU[0] iteration 119 finished, 717517608 cycles, exposed communication 3983517 cycles.
+[08:55:08.229] [Scheduler] [node=0,inst=0] INFO     Batch #118 is done
+[08:55:08.232] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #119 to NPU[0]
+[08:55:08.236] [TraceGenerator] [node=0,inst=0] INFO     Batch #119: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.392] [Controller] INFO     NPU[0] iteration 120 finished, 722997979 cycles, exposed communication 3990544 cycles.
+[08:55:08.400] [Scheduler] [node=0,inst=0] INFO     Batch #119 is done
+[08:55:08.402] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #120 to NPU[0]
+[08:55:08.407] [TraceGenerator] [node=0,inst=0] INFO     Batch #120: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.495] [Controller] INFO     NPU[0] iteration 121 finished, 728478414 cycles, exposed communication 3997571 cycles.
+[08:55:08.497] [Scheduler] [node=0,inst=0] INFO     Batch #120 is done
+[08:55:08.499] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #121 to NPU[0]
+[08:55:08.506] [TraceGenerator] [node=0,inst=0] INFO     Batch #121: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.546] [Controller] INFO     NPU[0] iteration 122 finished, 733958913 cycles, exposed communication 4004598 cycles.
+[08:55:08.548] [Scheduler] [node=0,inst=0] INFO     Batch #121 is done
+[08:55:08.550] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #122 to NPU[0]
+[08:55:08.553] [TraceGenerator] [node=0,inst=0] INFO     Batch #122: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.590] [Controller] INFO     NPU[0] iteration 123 finished, 739439476 cycles, exposed communication 4011625 cycles.
+[08:55:08.592] [Scheduler] [node=0,inst=0] INFO     Batch #122 is done
+[08:55:08.593] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #123 to NPU[0]
+[08:55:08.596] [TraceGenerator] [node=0,inst=0] INFO     Batch #123: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.623] [Controller] INFO     NPU[0] iteration 124 finished, 744920103 cycles, exposed communication 4018652 cycles.
+[08:55:08.625] [Scheduler] [node=0,inst=0] INFO     Batch #123 is done
+[08:55:08.627] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #124 to NPU[0]
+[08:55:08.631] [TraceGenerator] [node=0,inst=0] INFO     Batch #124: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.656] [Controller] INFO     NPU[0] iteration 125 finished, 750400794 cycles, exposed communication 4025679 cycles.
+[08:55:08.657] [Scheduler] [node=0,inst=0] INFO     Batch #124 is done
+[08:55:08.658] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #125 to NPU[0]
+[08:55:08.660] [TraceGenerator] [node=0,inst=0] INFO     Batch #125: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.687] [Controller] INFO     NPU[0] iteration 126 finished, 755881549 cycles, exposed communication 4032706 cycles.
+[08:55:08.688] [Scheduler] [node=0,inst=0] INFO     Batch #125 is done
+[08:55:08.689] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #126 to NPU[0]
+[08:55:08.691] [TraceGenerator] [node=0,inst=0] INFO     Batch #126: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.727] [Controller] INFO     NPU[0] iteration 127 finished, 761362368 cycles, exposed communication 4039733 cycles.
+[08:55:08.728] [Scheduler] [node=0,inst=0] INFO     Batch #126 is done
+[08:55:08.730] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #127 to NPU[0]
+[08:55:08.731] [TraceGenerator] [node=0,inst=0] INFO     Batch #127: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.765] [Controller] INFO     NPU[0] iteration 128 finished, 766843283 cycles, exposed communication 4046760 cycles.
+[08:55:08.766] [Scheduler] [node=0,inst=0] INFO     Batch #127 is done
+[08:55:08.767] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #128 to NPU[0]
+[08:55:08.770] [TraceGenerator] [node=0,inst=0] INFO     Batch #128: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=2 total_len=2 req_ids=[0, 1]
+[08:55:08.800] [Controller] INFO     NPU[0] iteration 129 finished, 772324262 cycles, exposed communication 4053787 cycles.
+[08:55:08.802] [Scheduler] [node=0,inst=0] INFO     Batch #128 is done
+[08:55:08.804] [Scheduler] [node=0,inst=0] INFO     Request #1 is done
+[08:55:08.806] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15668.51MB remove: 144.00MB after: 15524.51MB
+[08:55:08.808] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15524.51MB load: 2.00MB after: 15526.51MB
+[08:55:08.809] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #129 to NPU[0]
+[08:55:08.811] [TraceGenerator] [node=0,inst=0] INFO     Batch #129: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:08.835] [Controller] INFO     NPU[0] iteration 130 finished, 777773550 cycles, exposed communication 4059950 cycles.
+[08:55:08.837] [Scheduler] [node=0,inst=0] INFO     Batch #129 is done
+[08:55:08.838] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #130 to NPU[0]
+[08:55:08.840] [TraceGenerator] [node=0,inst=0] INFO     Batch #130: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:08.864] [Controller] INFO     NPU[0] iteration 131 finished, 783222870 cycles, exposed communication 4066113 cycles.
+[08:55:08.865] [Scheduler] [node=0,inst=0] INFO     Batch #130 is done
+[08:55:08.866] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #131 to NPU[0]
+[08:55:08.867] [TraceGenerator] [node=0,inst=0] INFO     Batch #131: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:08.891] [Controller] INFO     NPU[0] iteration 132 finished, 788672222 cycles, exposed communication 4072276 cycles.
+[08:55:08.891] [Scheduler] [node=0,inst=0] INFO     Batch #131 is done
+[08:55:08.892] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #132 to NPU[0]
+[08:55:08.893] [TraceGenerator] [node=0,inst=0] INFO     Batch #132: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:08.920] [Controller] INFO     NPU[0] iteration 133 finished, 794121606 cycles, exposed communication 4078439 cycles.
+[08:55:08.921] [Scheduler] [node=0,inst=0] INFO     Batch #132 is done
+[08:55:08.922] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #133 to NPU[0]
+[08:55:08.927] [TraceGenerator] [node=0,inst=0] INFO     Batch #133: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:08.959] [Controller] INFO     NPU[0] iteration 134 finished, 799571022 cycles, exposed communication 4084602 cycles.
+[08:55:08.961] [Scheduler] [node=0,inst=0] INFO     Batch #133 is done
+[08:55:08.963] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #134 to NPU[0]
+[08:55:08.967] [TraceGenerator] [node=0,inst=0] INFO     Batch #134: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.004] [Controller] INFO     NPU[0] iteration 135 finished, 805020470 cycles, exposed communication 4090765 cycles.
+[08:55:09.005] [Scheduler] [node=0,inst=0] INFO     Batch #134 is done
+[08:55:09.006] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #135 to NPU[0]
+[08:55:09.009] [TraceGenerator] [node=0,inst=0] INFO     Batch #135: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.036] [Controller] INFO     NPU[0] iteration 136 finished, 810469950 cycles, exposed communication 4096928 cycles.
+[08:55:09.037] [Scheduler] [node=0,inst=0] INFO     Batch #135 is done
+[08:55:09.041] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #136 to NPU[0]
+[08:55:09.045] [TraceGenerator] [node=0,inst=0] INFO     Batch #136: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.075] [Controller] INFO     NPU[0] iteration 137 finished, 815919430 cycles, exposed communication 4103091 cycles.
+[08:55:09.076] [Scheduler] [node=0,inst=0] INFO     Batch #136 is done
+[08:55:09.077] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #137 to NPU[0]
+[08:55:09.080] [TraceGenerator] [node=0,inst=0] INFO     Batch #137: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.105] [Controller] INFO     NPU[0] iteration 138 finished, 821368942 cycles, exposed communication 4109254 cycles.
+[08:55:09.107] [Scheduler] [node=0,inst=0] INFO     Batch #137 is done
+[08:55:09.110] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #138 to NPU[0]
+[08:55:09.112] [TraceGenerator] [node=0,inst=0] INFO     Batch #138: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.135] [Controller] INFO     NPU[0] iteration 139 finished, 826818486 cycles, exposed communication 4115417 cycles.
+[08:55:09.135] [Scheduler] [node=0,inst=0] INFO     Batch #138 is done
+[08:55:09.137] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #139 to NPU[0]
+[08:55:09.140] [TraceGenerator] [node=0,inst=0] INFO     Batch #139: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.167] [Controller] INFO     NPU[0] iteration 140 finished, 832268062 cycles, exposed communication 4121580 cycles.
+[08:55:09.169] [Scheduler] [node=0,inst=0] INFO     Batch #139 is done
+[08:55:09.170] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #140 to NPU[0]
+[08:55:09.172] [TraceGenerator] [node=0,inst=0] INFO     Batch #140: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.197] [Controller] INFO     NPU[0] iteration 141 finished, 837717670 cycles, exposed communication 4127743 cycles.
+[08:55:09.198] [Scheduler] [node=0,inst=0] INFO     Batch #140 is done
+[08:55:09.199] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #141 to NPU[0]
+[08:55:09.200] [TraceGenerator] [node=0,inst=0] INFO     Batch #141: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.228] [Controller] INFO     NPU[0] iteration 142 finished, 843167310 cycles, exposed communication 4133906 cycles.
+[08:55:09.229] [Scheduler] [node=0,inst=0] INFO     Batch #141 is done
+[08:55:09.230] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #142 to NPU[0]
+[08:55:09.231] [TraceGenerator] [node=0,inst=0] INFO     Batch #142: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.252] [Controller] INFO     NPU[0] iteration 143 finished, 848616982 cycles, exposed communication 4140069 cycles.
+[08:55:09.253] [Scheduler] [node=0,inst=0] INFO     Batch #142 is done
+[08:55:09.254] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #143 to NPU[0]
+[08:55:09.256] [TraceGenerator] [node=0,inst=0] INFO     Batch #143: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.275] [Controller] INFO     NPU[0] iteration 144 finished, 854066654 cycles, exposed communication 4146232 cycles.
+[08:55:09.275] [Scheduler] [node=0,inst=0] INFO     Batch #143 is done
+[08:55:09.276] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #144 to NPU[0]
+[08:55:09.278] [TraceGenerator] [node=0,inst=0] INFO     Batch #144: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.298] [Controller] INFO     NPU[0] iteration 145 finished, 859516358 cycles, exposed communication 4152395 cycles.
+[08:55:09.299] [Scheduler] [node=0,inst=0] INFO     Batch #144 is done
+[08:55:09.300] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15526.51MB load: 2.00MB after: 15528.51MB
+[08:55:09.300] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #145 to NPU[0]
+[08:55:09.302] [TraceGenerator] [node=0,inst=0] INFO     Batch #145: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.321] [Controller] INFO     NPU[0] iteration 146 finished, 864966094 cycles, exposed communication 4158558 cycles.
+[08:55:09.322] [Scheduler] [node=0,inst=0] INFO     Batch #145 is done
+[08:55:09.323] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #146 to NPU[0]
+[08:55:09.326] [TraceGenerator] [node=0,inst=0] INFO     Batch #146: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.342] [Controller] INFO     NPU[0] iteration 147 finished, 870415862 cycles, exposed communication 4164721 cycles.
+[08:55:09.343] [Scheduler] [node=0,inst=0] INFO     Batch #146 is done
+[08:55:09.344] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #147 to NPU[0]
+[08:55:09.345] [TraceGenerator] [node=0,inst=0] INFO     Batch #147: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.364] [Controller] INFO     NPU[0] iteration 148 finished, 875865662 cycles, exposed communication 4170884 cycles.
+[08:55:09.365] [Scheduler] [node=0,inst=0] INFO     Batch #147 is done
+[08:55:09.366] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #148 to NPU[0]
+[08:55:09.367] [TraceGenerator] [node=0,inst=0] INFO     Batch #148: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.387] [Controller] INFO     NPU[0] iteration 149 finished, 881315494 cycles, exposed communication 4177047 cycles.
+[08:55:09.387] [Scheduler] [node=0,inst=0] INFO     Batch #148 is done
+[08:55:09.388] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #149 to NPU[0]
+[08:55:09.389] [TraceGenerator] [node=0,inst=0] INFO     Batch #149: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.404] [Controller] INFO     NPU[0] iteration 150 finished, 886765358 cycles, exposed communication 4183210 cycles.
+[08:55:09.405] [Scheduler] [node=0,inst=0] INFO     Batch #149 is done
+[08:55:09.405] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #150 to NPU[0]
+[08:55:09.406] [TraceGenerator] [node=0,inst=0] INFO     Batch #150: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.423] [Controller] INFO     NPU[0] iteration 151 finished, 892215222 cycles, exposed communication 4189373 cycles.
+[08:55:09.423] [Scheduler] [node=0,inst=0] INFO     Batch #150 is done
+[08:55:09.424] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #151 to NPU[0]
+[08:55:09.425] [TraceGenerator] [node=0,inst=0] INFO     Batch #151: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.446] [Controller] INFO     NPU[0] iteration 152 finished, 897665118 cycles, exposed communication 4195536 cycles.
+[08:55:09.446] [Scheduler] [node=0,inst=0] INFO     Batch #151 is done
+[08:55:09.447] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #152 to NPU[0]
+[08:55:09.449] [TraceGenerator] [node=0,inst=0] INFO     Batch #152: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.465] [Controller] INFO     NPU[0] iteration 153 finished, 903115046 cycles, exposed communication 4201699 cycles.
+[08:55:09.466] [Scheduler] [node=0,inst=0] INFO     Batch #152 is done
+[08:55:09.468] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #153 to NPU[0]
+[08:55:09.469] [TraceGenerator] [node=0,inst=0] INFO     Batch #153: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.486] [Controller] INFO     NPU[0] iteration 154 finished, 908565006 cycles, exposed communication 4207862 cycles.
+[08:55:09.486] [Scheduler] [node=0,inst=0] INFO     Batch #153 is done
+[08:55:09.487] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #154 to NPU[0]
+[08:55:09.488] [TraceGenerator] [node=0,inst=0] INFO     Batch #154: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.507] [Controller] INFO     NPU[0] iteration 155 finished, 914014998 cycles, exposed communication 4214025 cycles.
+[08:55:09.509] [Scheduler] [node=0,inst=0] INFO     Batch #154 is done
+[08:55:09.511] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #155 to NPU[0]
+[08:55:09.513] [TraceGenerator] [node=0,inst=0] INFO     Batch #155: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.539] [Controller] INFO     NPU[0] iteration 156 finished, 919465022 cycles, exposed communication 4220188 cycles.
+[08:55:09.540] [Scheduler] [node=0,inst=0] INFO     Batch #155 is done
+[08:55:09.541] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #156 to NPU[0]
+[08:55:09.543] [TraceGenerator] [node=0,inst=0] INFO     Batch #156: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.558] [Controller] INFO     NPU[0] iteration 157 finished, 924915078 cycles, exposed communication 4226351 cycles.
+[08:55:09.559] [Scheduler] [node=0,inst=0] INFO     Batch #156 is done
+[08:55:09.560] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #157 to NPU[0]
+[08:55:09.561] [TraceGenerator] [node=0,inst=0] INFO     Batch #157: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.577] [Controller] INFO     NPU[0] iteration 158 finished, 930365134 cycles, exposed communication 4232514 cycles.
+[08:55:09.578] [Scheduler] [node=0,inst=0] INFO     Batch #157 is done
+[08:55:09.579] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #158 to NPU[0]
+[08:55:09.581] [TraceGenerator] [node=0,inst=0] INFO     Batch #158: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.598] [Controller] INFO     NPU[0] iteration 159 finished, 935815222 cycles, exposed communication 4238677 cycles.
+[08:55:09.599] [Scheduler] [node=0,inst=0] INFO     Batch #158 is done
+[08:55:09.600] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #159 to NPU[0]
+[08:55:09.601] [TraceGenerator] [node=0,inst=0] INFO     Batch #159: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.617] [Controller] INFO     NPU[0] iteration 160 finished, 941265342 cycles, exposed communication 4244840 cycles.
+[08:55:09.617] [Scheduler] [node=0,inst=0] INFO     Batch #159 is done
+[08:55:09.618] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #160 to NPU[0]
+[08:55:09.620] [TraceGenerator] [node=0,inst=0] INFO     Batch #160: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.639] [Controller] INFO     NPU[0] iteration 161 finished, 946715494 cycles, exposed communication 4251003 cycles.
+[08:55:09.639] [Scheduler] [node=0,inst=0] INFO     Batch #160 is done
+[08:55:09.640] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15528.51MB load: 2.00MB after: 15530.51MB
+[08:55:09.641] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #161 to NPU[0]
+[08:55:09.642] [TraceGenerator] [node=0,inst=0] INFO     Batch #161: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.660] [Controller] INFO     NPU[0] iteration 162 finished, 952165678 cycles, exposed communication 4257166 cycles.
+[08:55:09.661] [Scheduler] [node=0,inst=0] INFO     Batch #161 is done
+[08:55:09.661] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #162 to NPU[0]
+[08:55:09.663] [TraceGenerator] [node=0,inst=0] INFO     Batch #162: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.682] [Controller] INFO     NPU[0] iteration 163 finished, 957615894 cycles, exposed communication 4263329 cycles.
+[08:55:09.683] [Scheduler] [node=0,inst=0] INFO     Batch #162 is done
+[08:55:09.684] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #163 to NPU[0]
+[08:55:09.686] [TraceGenerator] [node=0,inst=0] INFO     Batch #163: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.705] [Controller] INFO     NPU[0] iteration 164 finished, 963066142 cycles, exposed communication 4269492 cycles.
+[08:55:09.706] [Scheduler] [node=0,inst=0] INFO     Batch #163 is done
+[08:55:09.706] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #164 to NPU[0]
+[08:55:09.708] [TraceGenerator] [node=0,inst=0] INFO     Batch #164: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.729] [Controller] INFO     NPU[0] iteration 165 finished, 968516390 cycles, exposed communication 4275655 cycles.
+[08:55:09.730] [Scheduler] [node=0,inst=0] INFO     Batch #164 is done
+[08:55:09.730] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #165 to NPU[0]
+[08:55:09.732] [TraceGenerator] [node=0,inst=0] INFO     Batch #165: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.751] [Controller] INFO     NPU[0] iteration 166 finished, 973966670 cycles, exposed communication 4281818 cycles.
+[08:55:09.751] [Scheduler] [node=0,inst=0] INFO     Batch #165 is done
+[08:55:09.752] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #166 to NPU[0]
+[08:55:09.753] [TraceGenerator] [node=0,inst=0] INFO     Batch #166: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.772] [Controller] INFO     NPU[0] iteration 167 finished, 979416982 cycles, exposed communication 4287981 cycles.
+[08:55:09.773] [Scheduler] [node=0,inst=0] INFO     Batch #166 is done
+[08:55:09.774] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #167 to NPU[0]
+[08:55:09.775] [TraceGenerator] [node=0,inst=0] INFO     Batch #167: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.793] [Controller] INFO     NPU[0] iteration 168 finished, 984867326 cycles, exposed communication 4294144 cycles.
+[08:55:09.794] [Scheduler] [node=0,inst=0] INFO     Batch #167 is done
+[08:55:09.795] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #168 to NPU[0]
+[08:55:09.796] [TraceGenerator] [node=0,inst=0] INFO     Batch #168: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.816] [Controller] INFO     NPU[0] iteration 169 finished, 990317702 cycles, exposed communication 4300307 cycles.
+[08:55:09.817] [Scheduler] [node=0,inst=0] INFO     Batch #168 is done
+[08:55:09.818] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #169 to NPU[0]
+[08:55:09.819] [TraceGenerator] [node=0,inst=0] INFO     Batch #169: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.840] [Controller] INFO     NPU[0] iteration 170 finished, 995768110 cycles, exposed communication 4306470 cycles.
+[08:55:09.841] [Scheduler] [node=0,inst=0] INFO     Batch #169 is done
+[08:55:09.842] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #170 to NPU[0]
+[08:55:09.843] [TraceGenerator] [node=0,inst=0] INFO     Batch #170: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.866] [Controller] INFO     NPU[0] iteration 171 finished, 1001218550 cycles, exposed communication 4312633 cycles.
+[08:55:09.867] [Scheduler] [node=0,inst=0] INFO     Batch #170 is done
+[08:55:09.869] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #171 to NPU[0]
+[08:55:09.871] [TraceGenerator] [node=0,inst=0] INFO     Batch #171: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[1.0s] Avg prompt throughput: 3584.0 tokens/s, Avg generation throughput: 363.0 tokens/s
+        ├─Running Instance[0]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 15530.51 MB (95.043 % Used)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[08:55:09.895] [Controller] INFO     NPU[0] iteration 172 finished, 1006668990 cycles, exposed communication 4318796 cycles.
+[08:55:09.896] [Scheduler] [node=0,inst=0] INFO     Batch #171 is done
+[08:55:09.897] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #172 to NPU[0]
+[08:55:09.898] [TraceGenerator] [node=0,inst=0] INFO     Batch #172: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.924] [Controller] INFO     NPU[0] iteration 173 finished, 1012119462 cycles, exposed communication 4324959 cycles.
+[08:55:09.925] [Scheduler] [node=0,inst=0] INFO     Batch #172 is done
+[08:55:09.926] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #173 to NPU[0]
+[08:55:09.928] [TraceGenerator] [node=0,inst=0] INFO     Batch #173: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.947] [Controller] INFO     NPU[0] iteration 174 finished, 1017569966 cycles, exposed communication 4331122 cycles.
+[08:55:09.948] [Scheduler] [node=0,inst=0] INFO     Batch #173 is done
+[08:55:09.949] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #174 to NPU[0]
+[08:55:09.951] [TraceGenerator] [node=0,inst=0] INFO     Batch #174: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:09.976] [Controller] INFO     NPU[0] iteration 175 finished, 1023020502 cycles, exposed communication 4337285 cycles.
+[08:55:09.977] [Scheduler] [node=0,inst=0] INFO     Batch #174 is done
+[08:55:09.980] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #175 to NPU[0]
+[08:55:09.982] [TraceGenerator] [node=0,inst=0] INFO     Batch #175: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.007] [Controller] INFO     NPU[0] iteration 176 finished, 1028471070 cycles, exposed communication 4343448 cycles.
+[08:55:10.008] [Scheduler] [node=0,inst=0] INFO     Batch #175 is done
+[08:55:10.010] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #176 to NPU[0]
+[08:55:10.013] [TraceGenerator] [node=0,inst=0] INFO     Batch #176: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.047] [Controller] INFO     NPU[0] iteration 177 finished, 1033921670 cycles, exposed communication 4349611 cycles.
+[08:55:10.048] [Scheduler] [node=0,inst=0] INFO     Batch #176 is done
+[08:55:10.050] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15530.51MB load: 2.00MB after: 15532.51MB
+[08:55:10.055] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #177 to NPU[0]
+[08:55:10.070] [TraceGenerator] [node=0,inst=0] INFO     Batch #177: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.188] [Controller] INFO     NPU[0] iteration 178 finished, 1039372270 cycles, exposed communication 4355774 cycles.
+[08:55:10.190] [Scheduler] [node=0,inst=0] INFO     Batch #177 is done
+[08:55:10.193] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #178 to NPU[0]
+[08:55:10.204] [TraceGenerator] [node=0,inst=0] INFO     Batch #178: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.248] [Controller] INFO     NPU[0] iteration 179 finished, 1044822902 cycles, exposed communication 4361937 cycles.
+[08:55:10.250] [Scheduler] [node=0,inst=0] INFO     Batch #178 is done
+[08:55:10.251] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #179 to NPU[0]
+[08:55:10.253] [TraceGenerator] [node=0,inst=0] INFO     Batch #179: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.278] [Controller] INFO     NPU[0] iteration 180 finished, 1050273566 cycles, exposed communication 4368100 cycles.
+[08:55:10.279] [Scheduler] [node=0,inst=0] INFO     Batch #179 is done
+[08:55:10.281] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #180 to NPU[0]
+[08:55:10.283] [TraceGenerator] [node=0,inst=0] INFO     Batch #180: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.305] [Controller] INFO     NPU[0] iteration 181 finished, 1055724262 cycles, exposed communication 4374263 cycles.
+[08:55:10.306] [Scheduler] [node=0,inst=0] INFO     Batch #180 is done
+[08:55:10.307] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #181 to NPU[0]
+[08:55:10.308] [TraceGenerator] [node=0,inst=0] INFO     Batch #181: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.334] [Controller] INFO     NPU[0] iteration 182 finished, 1061174990 cycles, exposed communication 4380426 cycles.
+[08:55:10.335] [Scheduler] [node=0,inst=0] INFO     Batch #181 is done
+[08:55:10.336] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #182 to NPU[0]
+[08:55:10.337] [TraceGenerator] [node=0,inst=0] INFO     Batch #182: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.356] [Controller] INFO     NPU[0] iteration 183 finished, 1066625750 cycles, exposed communication 4386589 cycles.
+[08:55:10.357] [Scheduler] [node=0,inst=0] INFO     Batch #182 is done
+[08:55:10.358] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #183 to NPU[0]
+[08:55:10.359] [TraceGenerator] [node=0,inst=0] INFO     Batch #183: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.376] [Controller] INFO     NPU[0] iteration 184 finished, 1072076542 cycles, exposed communication 4392752 cycles.
+[08:55:10.377] [Scheduler] [node=0,inst=0] INFO     Batch #183 is done
+[08:55:10.378] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #184 to NPU[0]
+[08:55:10.379] [TraceGenerator] [node=0,inst=0] INFO     Batch #184: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.395] [Controller] INFO     NPU[0] iteration 185 finished, 1077527334 cycles, exposed communication 4398915 cycles.
+[08:55:10.395] [Scheduler] [node=0,inst=0] INFO     Batch #184 is done
+[08:55:10.396] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #185 to NPU[0]
+[08:55:10.397] [TraceGenerator] [node=0,inst=0] INFO     Batch #185: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.415] [Controller] INFO     NPU[0] iteration 186 finished, 1082978158 cycles, exposed communication 4405078 cycles.
+[08:55:10.415] [Scheduler] [node=0,inst=0] INFO     Batch #185 is done
+[08:55:10.416] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #186 to NPU[0]
+[08:55:10.417] [TraceGenerator] [node=0,inst=0] INFO     Batch #186: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.437] [Controller] INFO     NPU[0] iteration 187 finished, 1088429014 cycles, exposed communication 4411241 cycles.
+[08:55:10.437] [Scheduler] [node=0,inst=0] INFO     Batch #186 is done
+[08:55:10.438] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #187 to NPU[0]
+[08:55:10.439] [TraceGenerator] [node=0,inst=0] INFO     Batch #187: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.456] [Controller] INFO     NPU[0] iteration 188 finished, 1093879902 cycles, exposed communication 4417404 cycles.
+[08:55:10.457] [Scheduler] [node=0,inst=0] INFO     Batch #187 is done
+[08:55:10.458] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #188 to NPU[0]
+[08:55:10.459] [TraceGenerator] [node=0,inst=0] INFO     Batch #188: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.476] [Controller] INFO     NPU[0] iteration 189 finished, 1099330822 cycles, exposed communication 4423567 cycles.
+[08:55:10.477] [Scheduler] [node=0,inst=0] INFO     Batch #188 is done
+[08:55:10.478] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #189 to NPU[0]
+[08:55:10.479] [TraceGenerator] [node=0,inst=0] INFO     Batch #189: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.497] [Controller] INFO     NPU[0] iteration 190 finished, 1104781774 cycles, exposed communication 4429730 cycles.
+[08:55:10.498] [Scheduler] [node=0,inst=0] INFO     Batch #189 is done
+[08:55:10.498] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #190 to NPU[0]
+[08:55:10.499] [TraceGenerator] [node=0,inst=0] INFO     Batch #190: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.515] [Controller] INFO     NPU[0] iteration 191 finished, 1110232726 cycles, exposed communication 4435893 cycles.
+[08:55:10.516] [Scheduler] [node=0,inst=0] INFO     Batch #190 is done
+[08:55:10.517] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #191 to NPU[0]
+[08:55:10.518] [TraceGenerator] [node=0,inst=0] INFO     Batch #191: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.539] [Controller] INFO     NPU[0] iteration 192 finished, 1115683710 cycles, exposed communication 4442056 cycles.
+[08:55:10.539] [Scheduler] [node=0,inst=0] INFO     Batch #191 is done
+[08:55:10.540] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #192 to NPU[0]
+[08:55:10.541] [TraceGenerator] [node=0,inst=0] INFO     Batch #192: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.558] [Controller] INFO     NPU[0] iteration 193 finished, 1121134726 cycles, exposed communication 4448219 cycles.
+[08:55:10.560] [Scheduler] [node=0,inst=0] INFO     Batch #192 is done
+[08:55:10.560] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15532.51MB load: 2.00MB after: 15534.51MB
+[08:55:10.561] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #193 to NPU[0]
+[08:55:10.562] [TraceGenerator] [node=0,inst=0] INFO     Batch #193: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.579] [Controller] INFO     NPU[0] iteration 194 finished, 1126585774 cycles, exposed communication 4454382 cycles.
+[08:55:10.579] [Scheduler] [node=0,inst=0] INFO     Batch #193 is done
+[08:55:10.580] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #194 to NPU[0]
+[08:55:10.581] [TraceGenerator] [node=0,inst=0] INFO     Batch #194: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.602] [Controller] INFO     NPU[0] iteration 195 finished, 1132036854 cycles, exposed communication 4460545 cycles.
+[08:55:10.603] [Scheduler] [node=0,inst=0] INFO     Batch #194 is done
+[08:55:10.603] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #195 to NPU[0]
+[08:55:10.605] [TraceGenerator] [node=0,inst=0] INFO     Batch #195: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.625] [Controller] INFO     NPU[0] iteration 196 finished, 1137487966 cycles, exposed communication 4466708 cycles.
+[08:55:10.626] [Scheduler] [node=0,inst=0] INFO     Batch #195 is done
+[08:55:10.627] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #196 to NPU[0]
+[08:55:10.628] [TraceGenerator] [node=0,inst=0] INFO     Batch #196: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.645] [Controller] INFO     NPU[0] iteration 197 finished, 1142939078 cycles, exposed communication 4472871 cycles.
+[08:55:10.646] [Scheduler] [node=0,inst=0] INFO     Batch #196 is done
+[08:55:10.647] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #197 to NPU[0]
+[08:55:10.648] [TraceGenerator] [node=0,inst=0] INFO     Batch #197: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.663] [Controller] INFO     NPU[0] iteration 198 finished, 1148390222 cycles, exposed communication 4479034 cycles.
+[08:55:10.664] [Scheduler] [node=0,inst=0] INFO     Batch #197 is done
+[08:55:10.668] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #198 to NPU[0]
+[08:55:10.670] [TraceGenerator] [node=0,inst=0] INFO     Batch #198: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.698] [Controller] INFO     NPU[0] iteration 199 finished, 1153841398 cycles, exposed communication 4485197 cycles.
+[08:55:10.699] [Scheduler] [node=0,inst=0] INFO     Batch #198 is done
+[08:55:10.700] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #199 to NPU[0]
+[08:55:10.702] [TraceGenerator] [node=0,inst=0] INFO     Batch #199: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.725] [Controller] INFO     NPU[0] iteration 200 finished, 1159292606 cycles, exposed communication 4491360 cycles.
+[08:55:10.726] [Scheduler] [node=0,inst=0] INFO     Batch #199 is done
+[08:55:10.727] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #200 to NPU[0]
+[08:55:10.728] [TraceGenerator] [node=0,inst=0] INFO     Batch #200: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.747] [Controller] INFO     NPU[0] iteration 201 finished, 1164743846 cycles, exposed communication 4497523 cycles.
+[08:55:10.748] [Scheduler] [node=0,inst=0] INFO     Batch #200 is done
+[08:55:10.748] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #201 to NPU[0]
+[08:55:10.750] [TraceGenerator] [node=0,inst=0] INFO     Batch #201: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.767] [Controller] INFO     NPU[0] iteration 202 finished, 1170195118 cycles, exposed communication 4503686 cycles.
+[08:55:10.768] [Scheduler] [node=0,inst=0] INFO     Batch #201 is done
+[08:55:10.769] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #202 to NPU[0]
+[08:55:10.771] [TraceGenerator] [node=0,inst=0] INFO     Batch #202: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.792] [Controller] INFO     NPU[0] iteration 203 finished, 1175646390 cycles, exposed communication 4509849 cycles.
+[08:55:10.793] [Scheduler] [node=0,inst=0] INFO     Batch #202 is done
+[08:55:10.794] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #203 to NPU[0]
+[08:55:10.795] [TraceGenerator] [node=0,inst=0] INFO     Batch #203: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.812] [Controller] INFO     NPU[0] iteration 204 finished, 1181097694 cycles, exposed communication 4516012 cycles.
+[08:55:10.813] [Scheduler] [node=0,inst=0] INFO     Batch #203 is done
+[08:55:10.814] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #204 to NPU[0]
+[08:55:10.815] [TraceGenerator] [node=0,inst=0] INFO     Batch #204: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.833] [Controller] INFO     NPU[0] iteration 205 finished, 1186549030 cycles, exposed communication 4522175 cycles.
+[08:55:10.834] [Scheduler] [node=0,inst=0] INFO     Batch #204 is done
+[08:55:10.837] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #205 to NPU[0]
+[08:55:10.839] [TraceGenerator] [node=0,inst=0] INFO     Batch #205: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.859] [Controller] INFO     NPU[0] iteration 206 finished, 1192000398 cycles, exposed communication 4528338 cycles.
+[08:55:10.860] [Scheduler] [node=0,inst=0] INFO     Batch #205 is done
+[08:55:10.861] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #206 to NPU[0]
+[08:55:10.863] [TraceGenerator] [node=0,inst=0] INFO     Batch #206: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.884] [Controller] INFO     NPU[0] iteration 207 finished, 1197451798 cycles, exposed communication 4534501 cycles.
+[08:55:10.885] [Scheduler] [node=0,inst=0] INFO     Batch #206 is done
+[08:55:10.886] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #207 to NPU[0]
+[08:55:10.887] [TraceGenerator] [node=0,inst=0] INFO     Batch #207: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.904] [Controller] INFO     NPU[0] iteration 208 finished, 1202903230 cycles, exposed communication 4540664 cycles.
+[08:55:10.905] [Scheduler] [node=0,inst=0] INFO     Batch #207 is done
+[08:55:10.906] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #208 to NPU[0]
+[08:55:10.907] [TraceGenerator] [node=0,inst=0] INFO     Batch #208: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.924] [Controller] INFO     NPU[0] iteration 209 finished, 1208354662 cycles, exposed communication 4546827 cycles.
+[08:55:10.925] [Scheduler] [node=0,inst=0] INFO     Batch #208 is done
+[08:55:10.926] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15534.51MB load: 2.00MB after: 15536.51MB
+[08:55:10.927] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #209 to NPU[0]
+[08:55:10.930] [TraceGenerator] [node=0,inst=0] INFO     Batch #209: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.957] [Controller] INFO     NPU[0] iteration 210 finished, 1213806126 cycles, exposed communication 4552990 cycles.
+[08:55:10.958] [Scheduler] [node=0,inst=0] INFO     Batch #209 is done
+[08:55:10.959] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #210 to NPU[0]
+[08:55:10.960] [TraceGenerator] [node=0,inst=0] INFO     Batch #210: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.977] [Controller] INFO     NPU[0] iteration 211 finished, 1219257622 cycles, exposed communication 4559153 cycles.
+[08:55:10.977] [Scheduler] [node=0,inst=0] INFO     Batch #210 is done
+[08:55:10.978] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #211 to NPU[0]
+[08:55:10.979] [TraceGenerator] [node=0,inst=0] INFO     Batch #211: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:10.995] [Controller] INFO     NPU[0] iteration 212 finished, 1224709150 cycles, exposed communication 4565316 cycles.
+[08:55:10.996] [Scheduler] [node=0,inst=0] INFO     Batch #211 is done
+[08:55:10.996] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #212 to NPU[0]
+[08:55:10.997] [TraceGenerator] [node=0,inst=0] INFO     Batch #212: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.015] [Controller] INFO     NPU[0] iteration 213 finished, 1230160710 cycles, exposed communication 4571479 cycles.
+[08:55:11.016] [Scheduler] [node=0,inst=0] INFO     Batch #212 is done
+[08:55:11.016] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #213 to NPU[0]
+[08:55:11.017] [TraceGenerator] [node=0,inst=0] INFO     Batch #213: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.035] [Controller] INFO     NPU[0] iteration 214 finished, 1235612302 cycles, exposed communication 4577642 cycles.
+[08:55:11.036] [Scheduler] [node=0,inst=0] INFO     Batch #213 is done
+[08:55:11.037] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #214 to NPU[0]
+[08:55:11.038] [TraceGenerator] [node=0,inst=0] INFO     Batch #214: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.056] [Controller] INFO     NPU[0] iteration 215 finished, 1241063894 cycles, exposed communication 4583805 cycles.
+[08:55:11.057] [Scheduler] [node=0,inst=0] INFO     Batch #214 is done
+[08:55:11.058] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #215 to NPU[0]
+[08:55:11.059] [TraceGenerator] [node=0,inst=0] INFO     Batch #215: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.077] [Controller] INFO     NPU[0] iteration 216 finished, 1246515518 cycles, exposed communication 4589968 cycles.
+[08:55:11.077] [Scheduler] [node=0,inst=0] INFO     Batch #215 is done
+[08:55:11.078] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #216 to NPU[0]
+[08:55:11.079] [TraceGenerator] [node=0,inst=0] INFO     Batch #216: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.098] [Controller] INFO     NPU[0] iteration 217 finished, 1251967174 cycles, exposed communication 4596131 cycles.
+[08:55:11.098] [Scheduler] [node=0,inst=0] INFO     Batch #216 is done
+[08:55:11.099] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #217 to NPU[0]
+[08:55:11.100] [TraceGenerator] [node=0,inst=0] INFO     Batch #217: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.117] [Controller] INFO     NPU[0] iteration 218 finished, 1257418862 cycles, exposed communication 4602294 cycles.
+[08:55:11.118] [Scheduler] [node=0,inst=0] INFO     Batch #217 is done
+[08:55:11.118] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #218 to NPU[0]
+[08:55:11.119] [TraceGenerator] [node=0,inst=0] INFO     Batch #218: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.137] [Controller] INFO     NPU[0] iteration 219 finished, 1262870582 cycles, exposed communication 4608457 cycles.
+[08:55:11.138] [Scheduler] [node=0,inst=0] INFO     Batch #218 is done
+[08:55:11.139] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #219 to NPU[0]
+[08:55:11.141] [TraceGenerator] [node=0,inst=0] INFO     Batch #219: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.156] [Controller] INFO     NPU[0] iteration 220 finished, 1268322302 cycles, exposed communication 4614620 cycles.
+[08:55:11.156] [Scheduler] [node=0,inst=0] INFO     Batch #219 is done
+[08:55:11.157] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #220 to NPU[0]
+[08:55:11.158] [TraceGenerator] [node=0,inst=0] INFO     Batch #220: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.174] [Controller] INFO     NPU[0] iteration 221 finished, 1273774054 cycles, exposed communication 4620783 cycles.
+[08:55:11.175] [Scheduler] [node=0,inst=0] INFO     Batch #220 is done
+[08:55:11.176] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #221 to NPU[0]
+[08:55:11.178] [TraceGenerator] [node=0,inst=0] INFO     Batch #221: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.195] [Controller] INFO     NPU[0] iteration 222 finished, 1279225838 cycles, exposed communication 4626946 cycles.
+[08:55:11.196] [Scheduler] [node=0,inst=0] INFO     Batch #221 is done
+[08:55:11.197] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #222 to NPU[0]
+[08:55:11.198] [TraceGenerator] [node=0,inst=0] INFO     Batch #222: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.213] [Controller] INFO     NPU[0] iteration 223 finished, 1284677654 cycles, exposed communication 4633109 cycles.
+[08:55:11.213] [Scheduler] [node=0,inst=0] INFO     Batch #222 is done
+[08:55:11.214] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #223 to NPU[0]
+[08:55:11.216] [TraceGenerator] [node=0,inst=0] INFO     Batch #223: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.233] [Controller] INFO     NPU[0] iteration 224 finished, 1290129502 cycles, exposed communication 4639272 cycles.
+[08:55:11.233] [Scheduler] [node=0,inst=0] INFO     Batch #223 is done
+[08:55:11.234] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #224 to NPU[0]
+[08:55:11.235] [TraceGenerator] [node=0,inst=0] INFO     Batch #224: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.250] [Controller] INFO     NPU[0] iteration 225 finished, 1295581382 cycles, exposed communication 4645435 cycles.
+[08:55:11.251] [Scheduler] [node=0,inst=0] INFO     Batch #224 is done
+[08:55:11.252] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15536.51MB load: 2.00MB after: 15538.51MB
+[08:55:11.253] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #225 to NPU[0]
+[08:55:11.254] [TraceGenerator] [node=0,inst=0] INFO     Batch #225: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.270] [Controller] INFO     NPU[0] iteration 226 finished, 1301033262 cycles, exposed communication 4651598 cycles.
+[08:55:11.271] [Scheduler] [node=0,inst=0] INFO     Batch #225 is done
+[08:55:11.271] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #226 to NPU[0]
+[08:55:11.272] [TraceGenerator] [node=0,inst=0] INFO     Batch #226: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.293] [Controller] INFO     NPU[0] iteration 227 finished, 1306485174 cycles, exposed communication 4657761 cycles.
+[08:55:11.294] [Scheduler] [node=0,inst=0] INFO     Batch #226 is done
+[08:55:11.295] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #227 to NPU[0]
+[08:55:11.296] [TraceGenerator] [node=0,inst=0] INFO     Batch #227: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.312] [Controller] INFO     NPU[0] iteration 228 finished, 1311937118 cycles, exposed communication 4663924 cycles.
+[08:55:11.313] [Scheduler] [node=0,inst=0] INFO     Batch #227 is done
+[08:55:11.313] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #228 to NPU[0]
+[08:55:11.315] [TraceGenerator] [node=0,inst=0] INFO     Batch #228: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.336] [Controller] INFO     NPU[0] iteration 229 finished, 1317389094 cycles, exposed communication 4670087 cycles.
+[08:55:11.337] [Scheduler] [node=0,inst=0] INFO     Batch #228 is done
+[08:55:11.337] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #229 to NPU[0]
+[08:55:11.339] [TraceGenerator] [node=0,inst=0] INFO     Batch #229: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.353] [Controller] INFO     NPU[0] iteration 230 finished, 1322841102 cycles, exposed communication 4676250 cycles.
+[08:55:11.354] [Scheduler] [node=0,inst=0] INFO     Batch #229 is done
+[08:55:11.355] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #230 to NPU[0]
+[08:55:11.356] [TraceGenerator] [node=0,inst=0] INFO     Batch #230: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.372] [Controller] INFO     NPU[0] iteration 231 finished, 1328293142 cycles, exposed communication 4682413 cycles.
+[08:55:11.372] [Scheduler] [node=0,inst=0] INFO     Batch #230 is done
+[08:55:11.373] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #231 to NPU[0]
+[08:55:11.374] [TraceGenerator] [node=0,inst=0] INFO     Batch #231: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.389] [Controller] INFO     NPU[0] iteration 232 finished, 1333745182 cycles, exposed communication 4688576 cycles.
+[08:55:11.389] [Scheduler] [node=0,inst=0] INFO     Batch #231 is done
+[08:55:11.390] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #232 to NPU[0]
+[08:55:11.392] [TraceGenerator] [node=0,inst=0] INFO     Batch #232: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.409] [Controller] INFO     NPU[0] iteration 233 finished, 1339197254 cycles, exposed communication 4694739 cycles.
+[08:55:11.410] [Scheduler] [node=0,inst=0] INFO     Batch #232 is done
+[08:55:11.411] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #233 to NPU[0]
+[08:55:11.413] [TraceGenerator] [node=0,inst=0] INFO     Batch #233: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.437] [Controller] INFO     NPU[0] iteration 234 finished, 1344649358 cycles, exposed communication 4700902 cycles.
+[08:55:11.438] [Scheduler] [node=0,inst=0] INFO     Batch #233 is done
+[08:55:11.438] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #234 to NPU[0]
+[08:55:11.439] [TraceGenerator] [node=0,inst=0] INFO     Batch #234: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.458] [Controller] INFO     NPU[0] iteration 235 finished, 1350101494 cycles, exposed communication 4707065 cycles.
+[08:55:11.459] [Scheduler] [node=0,inst=0] INFO     Batch #234 is done
+[08:55:11.460] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #235 to NPU[0]
+[08:55:11.461] [TraceGenerator] [node=0,inst=0] INFO     Batch #235: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.475] [Controller] INFO     NPU[0] iteration 236 finished, 1355553662 cycles, exposed communication 4713228 cycles.
+[08:55:11.476] [Scheduler] [node=0,inst=0] INFO     Batch #235 is done
+[08:55:11.476] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #236 to NPU[0]
+[08:55:11.477] [TraceGenerator] [node=0,inst=0] INFO     Batch #236: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.495] [Controller] INFO     NPU[0] iteration 237 finished, 1361005830 cycles, exposed communication 4719391 cycles.
+[08:55:11.496] [Scheduler] [node=0,inst=0] INFO     Batch #236 is done
+[08:55:11.496] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #237 to NPU[0]
+[08:55:11.497] [TraceGenerator] [node=0,inst=0] INFO     Batch #237: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.514] [Controller] INFO     NPU[0] iteration 238 finished, 1366458030 cycles, exposed communication 4725554 cycles.
+[08:55:11.515] [Scheduler] [node=0,inst=0] INFO     Batch #237 is done
+[08:55:11.516] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #238 to NPU[0]
+[08:55:11.517] [TraceGenerator] [node=0,inst=0] INFO     Batch #238: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.536] [Controller] INFO     NPU[0] iteration 239 finished, 1371910262 cycles, exposed communication 4731717 cycles.
+[08:55:11.537] [Scheduler] [node=0,inst=0] INFO     Batch #238 is done
+[08:55:11.537] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #239 to NPU[0]
+[08:55:11.539] [TraceGenerator] [node=0,inst=0] INFO     Batch #239: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.552] [Controller] INFO     NPU[0] iteration 240 finished, 1377362526 cycles, exposed communication 4737880 cycles.
+[08:55:11.553] [Scheduler] [node=0,inst=0] INFO     Batch #239 is done
+[08:55:11.554] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #240 to NPU[0]
+[08:55:11.555] [TraceGenerator] [node=0,inst=0] INFO     Batch #240: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.574] [Controller] INFO     NPU[0] iteration 241 finished, 1382814822 cycles, exposed communication 4744043 cycles.
+[08:55:11.576] [Scheduler] [node=0,inst=0] INFO     Batch #240 is done
+[08:55:11.578] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15538.51MB load: 2.00MB after: 15540.51MB
+[08:55:11.578] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #241 to NPU[0]
+[08:55:11.579] [TraceGenerator] [node=0,inst=0] INFO     Batch #241: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.596] [Controller] INFO     NPU[0] iteration 242 finished, 1388267150 cycles, exposed communication 4750206 cycles.
+[08:55:11.596] [Scheduler] [node=0,inst=0] INFO     Batch #241 is done
+[08:55:11.597] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #242 to NPU[0]
+[08:55:11.598] [TraceGenerator] [node=0,inst=0] INFO     Batch #242: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.611] [Controller] INFO     NPU[0] iteration 243 finished, 1393719478 cycles, exposed communication 4756369 cycles.
+[08:55:11.611] [Scheduler] [node=0,inst=0] INFO     Batch #242 is done
+[08:55:11.612] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #243 to NPU[0]
+[08:55:11.613] [TraceGenerator] [node=0,inst=0] INFO     Batch #243: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.637] [Controller] INFO     NPU[0] iteration 244 finished, 1399171838 cycles, exposed communication 4762532 cycles.
+[08:55:11.638] [Scheduler] [node=0,inst=0] INFO     Batch #243 is done
+[08:55:11.638] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #244 to NPU[0]
+[08:55:11.640] [TraceGenerator] [node=0,inst=0] INFO     Batch #244: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.661] [Controller] INFO     NPU[0] iteration 245 finished, 1404624230 cycles, exposed communication 4768695 cycles.
+[08:55:11.663] [Scheduler] [node=0,inst=0] INFO     Batch #244 is done
+[08:55:11.664] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #245 to NPU[0]
+[08:55:11.666] [TraceGenerator] [node=0,inst=0] INFO     Batch #245: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.692] [Controller] INFO     NPU[0] iteration 246 finished, 1410076654 cycles, exposed communication 4774858 cycles.
+[08:55:11.692] [Scheduler] [node=0,inst=0] INFO     Batch #245 is done
+[08:55:11.693] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #246 to NPU[0]
+[08:55:11.695] [TraceGenerator] [node=0,inst=0] INFO     Batch #246: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.718] [Controller] INFO     NPU[0] iteration 247 finished, 1415529110 cycles, exposed communication 4781021 cycles.
+[08:55:11.719] [Scheduler] [node=0,inst=0] INFO     Batch #246 is done
+[08:55:11.719] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #247 to NPU[0]
+[08:55:11.721] [TraceGenerator] [node=0,inst=0] INFO     Batch #247: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.744] [Controller] INFO     NPU[0] iteration 248 finished, 1420981566 cycles, exposed communication 4787184 cycles.
+[08:55:11.745] [Scheduler] [node=0,inst=0] INFO     Batch #247 is done
+[08:55:11.746] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #248 to NPU[0]
+[08:55:11.752] [TraceGenerator] [node=0,inst=0] INFO     Batch #248: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.786] [Controller] INFO     NPU[0] iteration 249 finished, 1426434054 cycles, exposed communication 4793347 cycles.
+[08:55:11.787] [Scheduler] [node=0,inst=0] INFO     Batch #248 is done
+[08:55:11.787] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #249 to NPU[0]
+[08:55:11.788] [TraceGenerator] [node=0,inst=0] INFO     Batch #249: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.808] [Controller] INFO     NPU[0] iteration 250 finished, 1431886574 cycles, exposed communication 4799510 cycles.
+[08:55:11.809] [Scheduler] [node=0,inst=0] INFO     Batch #249 is done
+[08:55:11.810] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #250 to NPU[0]
+[08:55:11.811] [TraceGenerator] [node=0,inst=0] INFO     Batch #250: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.836] [Controller] INFO     NPU[0] iteration 251 finished, 1437339126 cycles, exposed communication 4805673 cycles.
+[08:55:11.836] [Scheduler] [node=0,inst=0] INFO     Batch #250 is done
+[08:55:11.837] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #251 to NPU[0]
+[08:55:11.839] [TraceGenerator] [node=0,inst=0] INFO     Batch #251: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.857] [Controller] INFO     NPU[0] iteration 252 finished, 1442791710 cycles, exposed communication 4811836 cycles.
+[08:55:11.858] [Scheduler] [node=0,inst=0] INFO     Batch #251 is done
+[08:55:11.859] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #252 to NPU[0]
+[08:55:11.861] [TraceGenerator] [node=0,inst=0] INFO     Batch #252: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.882] [Controller] INFO     NPU[0] iteration 253 finished, 1448244294 cycles, exposed communication 4817999 cycles.
+[08:55:11.883] [Scheduler] [node=0,inst=0] INFO     Batch #252 is done
+[08:55:11.884] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #253 to NPU[0]
+[08:55:11.885] [TraceGenerator] [node=0,inst=0] INFO     Batch #253: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.905] [Controller] INFO     NPU[0] iteration 254 finished, 1453696910 cycles, exposed communication 4824162 cycles.
+[08:55:11.906] [Scheduler] [node=0,inst=0] INFO     Batch #253 is done
+[08:55:11.907] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #254 to NPU[0]
+[08:55:11.909] [TraceGenerator] [node=0,inst=0] INFO     Batch #254: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.930] [Controller] INFO     NPU[0] iteration 255 finished, 1459149558 cycles, exposed communication 4830325 cycles.
+[08:55:11.931] [Scheduler] [node=0,inst=0] INFO     Batch #254 is done
+[08:55:11.931] [Scheduler] [node=0,inst=0] INFO     Scheduling new batch #255 to NPU[0]
+[08:55:11.933] [TraceGenerator] [node=0,inst=0] INFO     Batch #255: model=meta-llama/Llama-3.1-8B-Instruct num_reqs=1 total_len=1 req_ids=[0]
+[08:55:11.950] [Controller] INFO     NPU[0] iteration 256 finished, 1464602238 cycles, exposed communication 4836488 cycles.
+[08:55:11.951] [Scheduler] [node=0,inst=0] INFO     Batch #255 is done
+[08:55:11.951] [Scheduler] [node=0,inst=0] INFO     Request #0 is done
+[08:55:11.952] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15540.51MB remove: 224.00MB after: 15316.51MB
+[08:55:11.953] [MemoryModel] [node=0,inst=0] INFO     NPU: used: 15316.51MB remove: 15316.51MB after: 0.00MB
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▶ Exiting simulation...
+
+Checking Non-Exited Systems ...
+All Request Has Been Exited
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▶ Simulation results...
+
+Total simulation time: 0h 0m 9.084s
+────────────────────────────────────────────────────────── Throughput Results ──────────────────────────────────────────────────────────
+Total requests:                                                     3
+Total clocks (ns):                                                  1464602238
+Total latency (s):                                                  1.465
+Total input tokens:                                                 3584
+Total generated tokens:                                             448
+Request throughput (req/s):                                         2.05
+Average prompt throughput (tok/s):                                  2447.08
+Average generation throughput (tok/s):                              305.89
+Total token throughput (tok/s):                                     2752.97
+Throughput per 1.0 sec ([prompt_throughput], [gen_throughput]): [(3584.0, 363.0)]
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────────────────────────────────── Instance [0] ─────────────────────────────────────────────────────────────
+───────────────────────────────────────────────────────── Time to First Token ──────────────────────────────────────────────────────────
+Mean TTFT (ms):                                                     29.20
+Median TTFT (ms):                                                   29.17
+P99 TTFT (ms):                                                      33.11
+─────────────────────────────────────────────── Time per Output Token (excl. 1st token) ────────────────────────────────────────────────
+Mean TPOT (ms):                                                     5.62
+Median TPOT (ms):                                                   5.61
+P99 TPOT (ms):                                                      5.65
+───────────────────────────────────────────────────────── Inter-token Latency ──────────────────────────────────────────────────────────
+Mean ITL (ms) :                                                     5.62
+Median ITL (ms) :                                                   5.48
+P99 ITL (ms) :                                                      5.59
+─────────────────────────────────────────────────────────── End-to-End TTFT ────────────────────────────────────────────────────────────
+No End-to-End data available
+───────────────────────────────────────────────────────── Queueing Before TTFT ─────────────────────────────────────────────────────────
+No Queueing data available
+─────────────────────────────────────────────────────────── Prefill Service ────────────────────────────────────────────────────────────
+No Prefill data available
+────────────────────────────────────────────────────────── Decode After TTFT ───────────────────────────────────────────────────────────
+No Decode data available
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Saving each request's information to output file: experiments/2026-12-matching-system/phase2-matching/results/gh200match09a/k8192_t50_staggered_background/requests.csv
+[08:55:12.418] [Main] INFO     Removed ASTRA-Sim inputs root: /app/LLMServingSim/astra-sim/inputs/runs/matching-286546808d7e4474a75ccf2c33001d74

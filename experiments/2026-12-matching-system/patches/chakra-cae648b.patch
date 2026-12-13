@@ -1,0 +1,76 @@
+From cae648bcbe3370e658e1ab99a7cf669b62457f2b Mon Sep 17 00:00:00 2001
+From: kondotaichi <ubjdij210@gmail.com>
+Date: Sun, 29 Nov 2026 21:23:32 +0900
+Subject: [PATCH] Support asynchronous KV store nodes
+
+---
+ src/converter/llm_converter.py | 30 ++++++++++++++++++++++++++----
+ 1 file changed, 26 insertions(+), 4 deletions(-)
+
+diff --git a/src/converter/llm_converter.py b/src/converter/llm_converter.py
+index 780da79..d57ed97 100644
+--- a/src/converter/llm_converter.py
++++ b/src/converter/llm_converter.py
+@@ -272,9 +272,18 @@ class LLMConverter:
+         # vllm: check eviction or load
+         evict = None
+         load = None
++        store = None
+         ev_ld_cnt = 0
+-        for i in range(2):
+-            if 'kv_load' in layers[i].name:
++        for i in range(min(3, len(layers))):
++            if 'kv_store' in layers[i].name:
++                # asynchronous write-through: no compute node depends on it
++                store = self.get_memory_store_node(
++                            layers[i].name,
++                            "WEIGHT",
++                            layers[i].weight_memory_loc,
++                            layers[i].weight_memory_size,
++                        )
++            elif 'kv_load' in layers[i].name:
+                 load = self.get_memory_load_node(
+                             layers[i].name,
+                             "WEIGHT",
+@@ -323,6 +332,8 @@ class LLMConverter:
+                         encode_message(g, evict)
+                     if load != None:
+                         encode_message(g, load)
++                    if store != None:
++                        encode_message(g, store)
+                     if npu_group == 0:
+                         # Load Input
+                         input_load_node = self.get_memory_load_node(
+@@ -597,9 +608,18 @@ class LLMConverter:
+         # vllm: check eviction or load
+         evict = None
+         load = None
++        store = None
+         ev_ld_cnt = 0
+-        for i in range(2):
+-            if 'kv_load' in layers[i].name:
++        for i in range(min(3, len(layers))):
++            if 'kv_store' in layers[i].name:
++                # asynchronous write-through: no compute node depends on it
++                store = self.get_memory_store_node(
++                            layers[i].name,
++                            "WEIGHT",
++                            layers[i].weight_memory_loc,
++                            layers[i].weight_memory_size,
++                        )
++            elif 'kv_load' in layers[i].name:
+                 load = self.get_memory_load_node(
+                             layers[i].name,
+                             "WEIGHT",
+@@ -650,6 +670,8 @@ class LLMConverter:
+                         encode_message(g, evict)
+                     if load != None:
+                         encode_message(g, load)
++                    if store != None:
++                        encode_message(g, store)
+                     if npu_group == 0:
+                         # Load Input
+                         input_load_node = self.get_memory_load_node(
+-- 
+2.39.5 (Apple Git-154)
+

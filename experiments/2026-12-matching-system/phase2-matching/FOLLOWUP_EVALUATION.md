@@ -172,3 +172,23 @@ Wは均一なKV解放波を仮定するため、残りDecode長や到着時刻�
 全手法の比較図（accuracy/mean TTFT/mean regret、TTFT/Regret CDF、予測vs観測）と、KV wavesとの差に特化したpaired delta図をPNG/PDFで保存。予測手法が優位でない場合も結果を報告する。
 
 match03の実行コマンドは [README](README.md) に記載した。8候補×28試行で、最初の2候補だけのsmokeも機構比較として分析できる。match04–07については引き続き計画段階。BEA-inspired校正・比較スクリプトもREADMEを参照。
+
+## Status update: 2026-12-13
+
+| Experiment | Purpose | Status |
+|---|---|---|
+| match08 | Static mixed-PP matching | Completed |
+| match09a | Asynchronous snapshot validation | Completed, 16/16 |
+| match09b | Snapshot-based TTFT prediction | Planned |
+| match09c | Asynchronous server matching | Planned |
+| match10 | Unknown output length and joint Wait/Evict decisions | Planned |
+
+match09a confirms that router-visible state can be acquired
+before target insertion. Routing lag must be separated from
+decision-to-first-token latency.
+
+Reuse existing calibration coefficients initially, without
+refitting on the match09a evaluation cases.
+
+The simulator patches and compressed experiment provenance
+are archived with the matching-system experiments.

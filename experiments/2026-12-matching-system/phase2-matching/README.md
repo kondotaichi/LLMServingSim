@@ -335,3 +335,47 @@ python3 "$D/eviction_tradeoff.py" analyze gh200match06c
 ~~~
 
 既存runは変更しない。prepare以降はHEAD・tracked diff・submoduleを固定する。出力は results/gh200match06c/analysis/{metrics.json,candidates.csv,paired.csv,tradeoff.png,tradeoff.pdf}。self-testと構文・合成hookテストは成功、実simの挙動・転送時間・観測結果は未確認。match10まで詳細なEviction-aware予測器をfitしない。
+
+## match09a: Asynchronous Snapshot Validation
+
+Completed: 2026-12-10
+Archived: 2026-12-13
+
+Results: `results/gh200match09a/`
+
+- Completed cases: 16/16
+- Active state observed: 16/16
+- In-flight state observed: 16/16
+- Decode state observed: 12/16
+- Nonzero KV usage observed: 16/16
+- Mean routing lag: 10.286 ms
+- Median routing lag: 4.769 ms
+- Mean observed TTFT: 106.393 ms
+- Eviction cases: 0/16
+
+This experiment validates router-visible state acquisition
+under asynchronous arrivals. TTFT prediction and server
+selection have not yet been evaluated.
+
+The next prediction target is decision-to-first-token latency,
+rather than arrival-to-first-token latency, because the
+snapshot is acquired at the actual routing decision.
+
+### Reproducibility
+
+- Simulation preparation HEAD: f5c63ed
+- Snapshot validation fix: 41e7231
+- ASTRA-sim base: f82fb3d
+- Chakra local commit: cae648b
+- The original run used a dirty working tree.
+- The original provenance diff is archived as diff.txt.gz.
+- Current simulator patches are preserved in ../patches/.
+- Exact equivalence between the archived patches and the
+  simulator working tree at execution time is not verified.
+
+### Next steps
+
+- match09b: Snapshot-based asynchronous TTFT prediction.
+- match09c: Asynchronous multi-server matching evaluation.
+- match10: Unknown output lengths and joint server selection
+  and Wait/Evict decisions.
