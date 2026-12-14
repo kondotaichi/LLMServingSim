@@ -338,6 +338,10 @@ python3 "$D/eviction_tradeoff.py" analyze gh200match06c
 
 ## match09a: Asynchronous Snapshot Validation
 
+2026-12-14 follow-up: [match09b investigation/design](MATCH09B_DESIGN.md) and
+[progress record](../PROGRESS.md). Routing Lag reproduction is complete;
+arrival-aware routing and the snapshot predictor are not implemented yet.
+
 Completed: 2026-12-10
 Archived: 2026-12-13
 

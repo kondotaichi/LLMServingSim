@@ -1,5 +1,9 @@
 # Phase 2 follow-up: when are KV waves insufficient?
 
+最新更新（2026-12-14）: match09bのRouting Lag調査・最小再現・実装設計を完了。
+Simulator本体、予測器、校正係数は未変更。詳細は [PROGRESS.md](../PROGRESS.md) と
+[MATCH09B_DESIGN.md](MATCH09B_DESIGN.md)。以下の過去計画・結果は履歴として維持する。
+
 2026-12-08 / 改訂版。現行ロードマップを優先し、初期計画は履歴として下部に保存する。
 
 ## 現行ロードマップ（2026-12-08改訂、旧計画に優先）
@@ -192,3 +196,18 @@ refitting on the match09a evaluation cases.
 
 The simulator patches and compressed experiment provenance
 are archived with the matching-system experiments.
+
+## Status update: 2026-12-14
+
+- match09b preparation: investigation/design complete; predictor and arrival-aware
+  routing implementation pending. match09c/match10 remain planned.
+- Reanalysis of all 16 archived match09a cases reproduced mean routing lag
+  10.28645075ms. The 10ms burst target routes at 40.576389ms (lag 30.576389ms).
+- Source-extracted main-loop replay with mocked IPC reproduced the delay and
+  boundary behavior. This is not a new full simulator experiment.
+- Routing follows backend event reception and precedes add_done. Snapshot
+  normalization must explicitly handle this pre-completion state boundary.
+- Proposed fix: causal arrival/completion event coordination with a backend
+  horizon contract. A reader thread alone is insufficient.
+- See [design and acceptance gates](MATCH09B_DESIGN.md); archived campaigns and
+  frozen coefficients remain unchanged. No prediction-accuracy claim yet.
