@@ -4,9 +4,10 @@ These instructions supplement the repository AGENTS.md for this directory.
 
 - Read README.md, PROGRESS.md, and phase2-matching/FOLLOWUP_EVALUATION.md first.
   Dated updates take precedence over historical plans; do not erase history.
-- The match09b preparation task is investigation and design only. Do not edit
-  serving/, ASTRA-Sim, scheduler behavior, profiles, or calibration coefficients
-  as part of this task. Implementation requires a subsequent implementation task.
+- The initial match09b preparation was design only. The subsequent task authorizes
+  the external snapshot adapter, PP1 predictor, tests, and archived-case reanalysis.
+  Do not edit serving/, ASTRA-Sim, scheduler behavior, profiles, or calibration
+  coefficients as part of this implementation task.
 - Preserve existing campaigns, model files, frozen coefficients, patches, and
   provenance. Never rerun analyze/prepare into an existing result directory for
   this investigation. Write new small evidence under phase2-matching/reported-results/.

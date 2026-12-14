@@ -1,6 +1,8 @@
 # match09b: Routing Lag investigation and snapshot prediction design
 
-2026-12-14. Status: design only; simulator and predictor implementation unchanged.
+2026-12-14 initial design, preserved below. Subsequent authorized work implemented
+the external PP1 adapter/predictor and completed the 16-case reanalysis:
+[MATCH09B_RESULTS.md](MATCH09B_RESULTS.md). Simulator routing remains unchanged.
 Investigation base: `971a416e6f1b63ad3e5f589550e404c8be1394af`.
 Execution/evidence summary: [PROGRESS.md](../PROGRESS.md).
 
@@ -252,4 +254,25 @@ sweep (0/1/5/10ms) belongs to a separately labeled experiment.
 
 Open work: backend horizon protocol implementation and analytical/ns3 validation,
 PP stage-state observability, overdue residual policy, asynchronous inference
-cost, and stale-result policy. No new accuracy or routing-improvement claim yet.
+cost, and stale-result policy. At design completion no accuracy or routing-improvement
+claim was made; subsequent limited-domain accuracy is in MATCH09B_RESULTS.md.
+
+## 5. Implemented external subset (2026-12-14 follow-up)
+
+- `scripts/snapshot_ttft.py`: frozen `matching09b_pp1_v1` dataclasses,
+  `normalize_snapshot`, streaming `read_decision_prefix`, and pure `predict`.
+  The canonical object records raw hash, normalized phase, observed completion,
+  raw state for ablations, and current queue/running state. Run hardware/profile
+  constraints and hashes are validated/stored by the evaluation harness.
+- PP1 known-length forward simulation, exact-once boundary updates, residual
+  prefill/decode time, block reservation validation, O=1 release, readiness,
+  explicit overdue/risk/unsupported/numerical-limit results are implemented.
+- `evaluate_snapshot_ttft.py` compares Static (progress reset), Progress-aware
+  (raw committed progress, no in-flight handling), Full asynchronous (normalized
+  state/residual service) on decision latency. It writes new directories only.
+- 32 unit tests and unchanged match09a reanalysis are complete. Coverage is 16/16
+  for all methods; Full MAE=7.9715ms. All 16 snapshots are completion-boundary
+  adapted, so real running-batch residual accuracy remains unverified.
+- The proposed richer PP2/state-epoch worker protocol is not implemented. No
+  simulator change, new arrival-time routing, stale-worker acceptance, unknown
+  output-length prediction, or matching evaluation is included.

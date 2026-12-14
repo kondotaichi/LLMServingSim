@@ -1,7 +1,70 @@
 # Matching-system progress
 
 更新日: 2026-12-14。ブランチ: `experiment/matching-system`。
-今回の範囲は調査・再現・設計。Simulator本体と予測器の実装は行っていない。
+最新状態: 外部Snapshot adapterとPP1予測器を実装し、単体テストと既存16件の再分析を完了。
+Simulator本体・既存結果・校正係数は変更していない。以下の設計段階の記録は履歴として維持する。
+
+## match09b実装・再分析（2026-12-14、後続依頼）
+
+詳細: [MATCH09B_RESULTS.md](phase2-matching/MATCH09B_RESULTS.md)。
+実装基準HEAD: `2f39767`。新規成果物は
+[reported-results/match09b_snapshot_v1](phase2-matching/reported-results/match09b_snapshot_v1/metrics.json)。
+既存gh200match09aを読み取り専用で使用し、フルsimは実行していない。
+
+- `snapshot_ttft.py`: immutable snapshot、v1/v2長さ補正、KV予約整合確認、受信済み
+  completionの一度だけの反映、残余in-flight時間、decode優先/chunked prefill、
+  個別完了解放、unsupported/risk理由を実装。Simulator import/呼出しなし。
+- `evaluate_snapshot_ttft.py`: Static / Progress-aware / Full asynchronousを同一の
+  decision-to-first-tokenで比較。予測後にのみ評価CSVと未来ログを読む。新規出力先だけを
+  許可し、既存ディレクトリとsource campaign内への書き込みを拒否する。
+- `test_snapshot_ttft.py`: **32テスト成功**。境界一致/未来情報拒否、immutable、
+  メモリ保存、進捗の二重反映防止、O=1、部分prefill、decode/mixed、残余時間、
+  overdue、容量不足、sequence上限、readiness、上書き防止等を手計算で検証。
+- 係数は既存`multi.py::FROZEN`をAST読取。alpha/gamma1/gamma2を再fitせず使用。
+
+| 方式 | coverage | MAE ms | RMSE ms | bias ms | MAPE % | R² |
+|---|---:|---:|---:|---:|---:|---:|
+| Static | 16/16 | 79.4416 | 103.6787 | +79.4416 | 203.7087 | 0.366629 |
+| Progress-aware | 16/16 | 23.6965 | 29.4288 | +23.6965 | 55.8816 | 0.948970 |
+| Full asynchronous | 16/16 | 7.9715 | 9.1788 | +7.9715 | 18.3462 | 0.995036 |
+
+Staticは可視背景要求の進捗をゼロに戻す同一動的KVエンジンのablation（旧v1式とは別）。
+Progress-awareはrawのcommitted進捗を使うがin-flightを即時再schedule可能とする。
+Fullだけが受信済みcompletionと残余処理を扱う。比較定義を固定してから評価した。
+全方式にfallbackなし。共通supported集合も16件で、coverage差による見かけの改善ではない。
+
+誤差原因: Staticは処理済みの仕事を再計上し、Progress-awareはpre-add_doneの未反映分を
+残す。Fullは16/16で対象TTFTまでのbatch順序・要求別token数がログと一致した。
+残差は全件正で、mixed 20 batch平均+4.7603ms、decode-only 201 batch平均+0.1609ms。
+累積biasの74.65%がmixed、25.35%がdecode-only。固定加算時間モデルの限界を示す。
+Fullのqueue MAE=2.3425ms、service MAE=5.6290ms。係数・式は調整していない。
+
+重要な限界: **16/16が完了境界のadapter利用、実行途中のnative snapshotは0件**。
+今回の改善は完了境界の整合とその後の予測による。残余時間の実測精度は未検証
+（単体テストのみ）。開発用再利用であり独立holdoutでもオンラインmatching評価でもない。
+未知長・PP2・WAN・state staleness・routing lag解消は今回の範囲外。
+
+実行コマンド（root、標準ライブラリのみ）:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s experiments/2026-12-matching-system/phase2-matching/scripts -p test_snapshot_ttft.py -v
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/2026-12-matching-system/phase2-matching/scripts/evaluate_snapshot_ttft.py --output experiments/2026-12-matching-system/phase2-matching/reported-results/match09b_snapshot_v1
+git diff --check
+```
+
+上記出力先は作成済み。再実行時は別の新規ディレクトリを指定すること。
+48行のpredictions.csv、metrics、正規化snapshot、予測trace、観測batch診断、runtime、
+source/code/profile manifestのSHA256を保存。元実験のdirty provenance制約は維持する。
+
+保全・再現確認: 別の新規`/tmp/match09b-snapshot-reproduction-lf`で再分析し、metrics、
+predictions.csv、snapshots、event_traces、batch_diagnosticsの5成果物がbyte単位で一致。
+provenanceの全source/code hashも一致。既存results/modelの9,650ファイルがSHA256一致し、
+研究配下以外のtracked diffは作業開始時と完全一致。`git diff --check`と文書リンク確認も成功。
+CSV writerの既定CRLFがstaged whitespace検査に掛かったため、今回新規CSVのみLFへ
+正規化しwriterも修正。数値は不変で、上記再実行によるbyte一致とcode hashを再確認した。
+
+次は新規offset/長さ/容量/seedと、真にGPU処理途中のsnapshotによる独立評価。
+Simulatorの到着イベント対応は別タスクのまま。match09cの選択精度は未評価。
 
 ## 研究経緯と現在地
 
@@ -94,7 +157,7 @@ binary diffと完全一致し、監査入力/ソースhashと新規文書リン�
 過去実験の未コミット変更・未追跡ファイル・dirty submoduleを
 維持し、明示した関連ファイルのみstageする。
 
-## 次の実装タスク（今回未実施）
+## 設計完了時点の次タスク（履歴、1–2は上記後続作業で実施）
 
 1. Snapshot adapterとPP1予測器を別モジュールで実装し、schema/予約/進捗の単体検証。
 2. 既存16件を新campaignへ再分析。境界adapter利用率、unsupported理由、decision
@@ -103,5 +166,5 @@ binary diffと完全一致し、監査入力/ソースhashと新規文書リン�
    session、容量retry、PP/DP/PD、analytical/ns3の因果順序と終了条件を検証。
 4. 係数を固定した新規到着offset・長さ・seedによる独立評価後にmatch09cへ進む。
 
-未達事項: 修正後のフルsim、TTFT予測精度、matching精度、backend protocol実装。
-今回の結果からTTFT改善率・予測精度は主張しない。
+設計完了時点の未達事項: 修正後のフルsim、TTFT予測精度、matching精度、backend protocol実装。
+上記実装により既存16件でのTTFT予測精度を評価済み。他は引き続き未実施。

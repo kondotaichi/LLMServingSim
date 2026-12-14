@@ -1,9 +1,10 @@
 # TTFT予測に基づくサーバ・ユーザマッチング
 
-更新日: 2026-12-14 / 状態: match09a評価済み、match09bのRouting Lag調査・設計完了（実装前）
+更新日: 2026-12-14 / 状態: match09b外部PP1予測器を実装、既存16件の再分析完了（Simulator未変更）
 
 最新の作業記録は [PROGRESS.md](PROGRESS.md)、作業規則は [AGENTS.md](AGENTS.md)、
 match09bの修正案・予測器設計は [MATCH09B_DESIGN.md](phase2-matching/MATCH09B_DESIGN.md) を参照。
+実装・3方式比較・適用限界は [MATCH09B_RESULTS.md](phase2-matching/MATCH09B_RESULTS.md) に記録。
 
 最新の進捗・実験番号は [Phase 2ロードマップ](phase2-matching/FOLLOWUP_EVALUATION.md) を参照。以下の2026-12-01初期計画は履歴として維持する。Strong queuingとEvictionの関係、およびmatch06cからmatch10への拡張方針は [トレードオフ整理](phase2-matching/EVICTION_QUEUEING_TRADEOFF.md) に記載。
 

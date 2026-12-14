@@ -1,7 +1,8 @@
 # Phase 2 follow-up: when are KV waves insufficient?
 
-最新更新（2026-12-14）: match09bのRouting Lag調査・最小再現・実装設計を完了。
-Simulator本体、予測器、校正係数は未変更。詳細は [PROGRESS.md](../PROGRESS.md) と
+最新更新（2026-12-14）: match09bの外部Snapshot adapter/PP1予測器を実装し、
+32単体テストと既存16件の3方式再分析を完了。Simulator本体・校正係数・既存結果は未変更。
+詳細は [PROGRESS.md](../PROGRESS.md)、[MATCH09B_RESULTS.md](MATCH09B_RESULTS.md)、
 [MATCH09B_DESIGN.md](MATCH09B_DESIGN.md)。以下の過去計画・結果は履歴として維持する。
 
 2026-12-08 / 改訂版。現行ロードマップを優先し、初期計画は履歴として下部に保存する。
@@ -211,3 +212,18 @@ are archived with the matching-system experiments.
   horizon contract. A reader thread alone is insufficient.
 - See [design and acceptance gates](MATCH09B_DESIGN.md); archived campaigns and
   frozen coefficients remain unchanged. No prediction-accuracy claim yet.
+
+## Status update: 2026-12-14 implementation follow-up
+
+The subsequent implementation task completed the external PP1 snapshot adapter,
+three controlled prediction variants, 32 unit tests, and read-only reanalysis of
+16 match09a cases. Coverage: 16/16 each. Decision-latency MAE: Static 79.4416ms,
+Progress-aware 23.6965ms, Full asynchronous 7.9715ms. Results are newly saved under
+`reported-results/match09b_snapshot_v1/`; see [full report](MATCH09B_RESULTS.md).
+
+All snapshots require observed-completion boundary adaptation; none measures
+residual-time accuracy inside a running batch. Full batch sequences align in
+16/16 cases; mixed-batch additive timing dominates remaining positive bias.
+Calibration stays frozen. This is development-data reuse, not independent
+holdout or evidence of online matching/routing improvement. Arrival-aware
+simulator integration and match09c remain pending.
